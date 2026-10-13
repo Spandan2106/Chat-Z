@@ -1,6 +1,6 @@
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/spandan2106/chat-z?utm_source=readme&utm_medium=badge)
+[![Architecture diagram of spandan2106/chat-z](https://gitdiagram.com/spandan2106/chat-z/diagram.png)](https://gitdiagram.com/spandan2106/chat-z?utm_source=readme&utm_medium=picture)
 # Chat_Z - Real-Time Messaging Platform
-
-![Chat_Z Logo](https://via.placeholder.com/150?text=Chat_Z)
 
 Chat_Z is a revolutionary real-time messaging platform designed to connect people globally with simplicity, security, and reliability. Built with the MERN stack (MongoDB, Express, React, Node.js) and Socket.io, it offers a seamless communication experience across devices.
 
