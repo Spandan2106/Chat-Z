@@ -7,6 +7,8 @@ import {
   Plus,
   Ticket as TicketIcon,
   MessageSquare,
+  Paperclip,
+  X,
 } from "lucide-react";
 import api from "../api/axios";
 import { socket } from "../socket/socket";
@@ -52,6 +54,9 @@ export default function Support() {
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [replyTo, setReplyTo] = useState(null);
+  const fileInputRef = useRef(null);
 
   // Support Tickets state
   const [tickets, setTickets] = useState([]);
@@ -219,20 +224,60 @@ export default function Support() {
       }
     };
 
+    const onMessageUpdated = (updatedMsg) => {
+      if (!updatedMsg?._id) return;
+      setMessages((prev) =>
+        prev.map((m) => (String(m._id) === String(updatedMsg._id) ? updatedMsg : m))
+      );
+    };
+
+    const onMessageDeleted = (deletedMsg) => {
+      if (!deletedMsg?._id) return;
+      setMessages((prev) =>
+        prev.map((m) => (String(m._id) === String(deletedMsg._id) ? deletedMsg : m))
+      );
+    };
+
+    const onMessagesRead = ({ chatId, readerId }) => {
+      if (String(readerId) === currentUserId) return;
+      if (activeChatRef.current && String(activeChatRef.current._id) === String(chatId)) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            String(m.sender?._id || m.sender) === currentUserId ? { ...m, status: "seen" } : m
+          )
+        );
+      }
+    };
+
+    const onReconnect = () => {
+      loadSupportData();
+      if (activeChatRef.current?._id) {
+        loadChatMessages(activeChatRef.current._id);
+      }
+    };
+
     socket.on("message received", onMessageReceived);
+    socket.on("message-updated", onMessageUpdated);
+    socket.on("message-deleted", onMessageDeleted);
+    socket.on("messages-read", onMessagesRead);
     socket.on("support:chat-status", onSupportChatStatus);
     socket.on("support:conversation-updated", onSupportConversationUpdated);
     socket.on("support:ticket-created", onTicketCreated);
     socket.on("support:ticket-updated", onTicketUpdated);
+    socket.on("connect", onReconnect);
 
     return () => {
       socket.off("message received", onMessageReceived);
+      socket.off("message-updated", onMessageUpdated);
+      socket.off("message-deleted", onMessageDeleted);
+      socket.off("messages-read", onMessagesRead);
       socket.off("support:chat-status", onSupportChatStatus);
       socket.off("support:conversation-updated", onSupportConversationUpdated);
       socket.off("support:ticket-created", onTicketCreated);
       socket.off("support:ticket-updated", onTicketUpdated);
+      socket.off("connect", onReconnect);
     };
-  }, [currentUserId, isStaff]);
+  }, [currentUserId, isStaff, loadChatMessages, loadSupportData]);
 
   const handleSendChatMessage = async (e) => {
     e.preventDefault();
@@ -242,8 +287,10 @@ export default function Support() {
       const { data } = await api.post("/messages", {
         chatId: activeChat._id,
         content: draft.trim(),
+        replyTo: replyTo?._id || undefined,
       });
       setDraft("");
+      setReplyTo(null);
       setMessages((prev) =>
         prev.some((m) => String(m._id) === String(data._id)) ? prev : [...prev, data]
       );
@@ -251,6 +298,66 @@ export default function Support() {
       toast.error(err.response?.data?.message || "Failed to send message.");
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleSupportFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !activeChat) return;
+    const formData = new FormData();
+    formData.append("chatId", activeChat._id);
+    formData.append("file", file);
+    setUploading(true);
+    try {
+      const { data } = await api.post("/messages/media", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      setMessages((prev) =>
+        prev.some((m) => String(m._id) === String(data._id)) ? prev : [...prev, data]
+      );
+      toast.success("Attachment sent.");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Unable to upload attachment.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleEditSupportMessage = async (messageId, newContent) => {
+    try {
+      const { data } = await api.put(`/messages/${messageId}`, { content: newContent });
+      setMessages((prev) => prev.map((m) => (String(m._id) === String(messageId) ? data : m)));
+      toast.success("Message updated.");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Unable to edit message.");
+    }
+  };
+
+  const handleReactSupportMessage = async (messageId, emoji) => {
+    try {
+      const { data } = await api.put(`/messages/${messageId}/react`, { emoji });
+      setMessages((prev) => prev.map((m) => (String(m._id) === String(messageId) ? data : m)));
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Unable to add reaction.");
+    }
+  };
+
+  const handleDeleteSupportForMe = async (messageId) => {
+    try {
+      await api.delete(`/messages/${messageId}/delete-for-me`);
+      setMessages((prev) => prev.filter((m) => String(m._id) !== String(messageId)));
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Unable to delete message.");
+    }
+  };
+
+  const handleDeleteSupportForEveryone = async (messageId) => {
+    try {
+      const { data } = await api.delete(`/messages/${messageId}/delete-for-everyone`);
+      setMessages((prev) => prev.map((m) => (String(m._id) === String(messageId) ? data : m)));
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Unable to delete message.");
     }
   };
 
@@ -587,15 +694,63 @@ export default function Support() {
                   isGroupChat={false}
                   typingUsers={[]}
                   searchTerm=""
-                  onReply={() => null}
-                  onEdit={async () => null}
-                  onDeleteForMe={async () => null}
-                  onDeleteForEveryone={async () => null}
-                  onReact={async () => null}
+                  onReply={(msg) => setReplyTo(msg)}
+                  onEdit={handleEditSupportMessage}
+                  onDeleteForMe={handleDeleteSupportForMe}
+                  onDeleteForEveryone={handleDeleteSupportForEveryone}
+                  onReact={handleReactSupportMessage}
                 />
 
                 <div className="cz-composer">
-                  <form onSubmit={handleSendChatMessage} style={{ display: "flex", gap: 8 }}>
+                  {replyTo && (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                        padding: "6px 10px",
+                        borderRadius: "var(--radius-sm)",
+                        backgroundColor: "var(--bg-subtle)",
+                        fontSize: "var(--text-xs)",
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <span style={{ fontWeight: 600 }}>
+                          Replying to {replyTo.sender?.username || "message"}:
+                        </span>{" "}
+                        <span style={{ color: "var(--text-secondary)" }}>
+                          {(replyTo.content || "").slice(0, 90)}
+                        </span>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        style={{ width: 24, height: 24, minHeight: 24 }}
+                        onClick={() => setReplyTo(null)}
+                        aria-label="Cancel reply"
+                      >
+                        <X size={13} />
+                      </Button>
+                    </div>
+                  )}
+                  <form onSubmit={handleSendChatMessage} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      style={{ display: "none" }}
+                      onChange={handleSupportFileUpload}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      loading={uploading}
+                      onClick={() => fileInputRef.current?.click()}
+                      title="Attach file"
+                      aria-label="Attach file"
+                    >
+                      <Paperclip size={17} />
+                    </Button>
                     <input
                       type="text"
                       className="cz-input"

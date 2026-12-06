@@ -236,9 +236,13 @@ exports.editMessage = async (req, res) => {
     await message.save();
 
     const populated = await populateMessage(message);
+    const chat = await Chat.findById(message.chatId).select("isSupportChat").lean();
     const io = req.app.get("io");
     if (io) {
       io.to(String(message.chatId)).emit("message-updated", populated);
+      if (chat?.isSupportChat) {
+        io.to("support-agents").emit("message-updated", populated);
+      }
     }
 
     res.json(populated);
@@ -261,7 +265,9 @@ exports.reactMessage = async (req, res) => {
     }
 
     const chat = await Chat.findById(message.chatId);
-    if (!chat || (!isChatMember(chat, req.user._id) && !chat.isSupportChat)) {
+    const role = getUserRole(req.user);
+    const isStaffSupport = chat?.isSupportChat && (role === "support" || role === "admin");
+    if (!chat || (!isChatMember(chat, req.user._id) && !isStaffSupport)) {
       return res.status(403).json({ message: "Not authorized to react in this conversation" });
     }
 
@@ -280,6 +286,9 @@ exports.reactMessage = async (req, res) => {
     const io = req.app.get("io");
     if (io) {
       io.to(String(message.chatId)).emit("message-updated", populated);
+      if (chat.isSupportChat) {
+        io.to("support-agents").emit("message-updated", populated);
+      }
     }
     res.json(populated);
   } catch (error) {
@@ -809,7 +818,15 @@ exports.fetchChats = async (req, res) => {
           readBy: { $nin: [req.user._id] },
           deletedFor: { $ne: req.user._id },
         });
-        return { ...chat.toObject(), unreadCount };
+        let blockStatus = { blockedByMe: false, blockedByOther: false };
+        if (!chat.isGroupChat && !chat.isSupportChat) {
+          const other = (chat.users || []).find((u) => String(u._id || u) !== String(req.user._id));
+          if (other) {
+            const state = await isBlockedBetween(req.user._id, other._id || other);
+            blockStatus = { blockedByMe: state.blockedByA, blockedByOther: state.blockedByB };
+          }
+        }
+        return { ...chat.toObject(), unreadCount, ...blockStatus };
       })
     );
 
@@ -896,7 +913,9 @@ exports.deleteForMe = async (req, res) => {
     if (!message) return res.status(404).json({ message: "Message not found" });
 
     const chat = await Chat.findById(message.chatId);
-    if (!chat || !isChatMember(chat, userId)) {
+    const role = getUserRole(req.user);
+    const isStaffSupport = chat?.isSupportChat && (role === "support" || role === "admin");
+    if (!chat || (!isChatMember(chat, userId) && !isStaffSupport)) {
       return res.status(403).json({ message: "Not authorized" });
     }
 
@@ -927,9 +946,13 @@ exports.deleteForEveryone = async (req, res) => {
     await message.save();
 
     const populated = await populateMessage(message);
+    const chat = await Chat.findById(message.chatId).select("isSupportChat").lean();
     const io = req.app.get("io");
     if (io) {
       io.to(String(message.chatId)).emit("message-deleted", populated);
+      if (chat?.isSupportChat) {
+        io.to("support-agents").emit("message-deleted", populated);
+      }
     }
 
     res.json(populated);
@@ -960,7 +983,7 @@ exports.deleteGroup = async (req, res) => {
     if (io) {
       chat.users.forEach((uid) => {
         io.in(String(uid)).socketsLeave(String(chatId));
-        io.to(String(uid)).emit("chat-group-deleted", String(chatId));
+        io.to(String(uid)).emit("chat-group-deleted", { chatId: String(chatId) });
       });
     }
 

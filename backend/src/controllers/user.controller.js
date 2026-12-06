@@ -72,7 +72,7 @@ exports.getUsers = async (req, res) => {
 };
 
 exports.addContact = async (req, res) => {
-  const { userId } = req.body || {};
+  const userId = req.body?.userId || req.body?.contactId;
   if (!isValidObjectId(userId)) {
     return res.status(400).json({ message: "Invalid user ID" });
   }
@@ -105,7 +105,7 @@ exports.getContacts = async (req, res) => {
 };
 
 exports.removeContact = async (req, res) => {
-  const { userId } = req.body || {};
+  const userId = req.body?.userId || req.body?.contactId;
   if (!isValidObjectId(userId)) {
     return res.status(400).json({ message: "Invalid user ID" });
   }

@@ -83,7 +83,7 @@ export default function Contacts() {
   const handleAddContact = async (userId) => {
     setBusyId(userId);
     try {
-      await api.put("/users/addcontact", { contactId: userId });
+      await api.put("/users/addcontact", { userId });
       await loadContactsAndBlocked();
       toast.success("Contact added.");
     } catch (err) {
@@ -96,7 +96,7 @@ export default function Contacts() {
   const handleRemoveContact = async (userId) => {
     setBusyId(userId);
     try {
-      await api.put("/users/removecontact", { contactId: userId });
+      await api.put("/users/removecontact", { userId });
       setContacts((prev) => prev.filter((c) => String(c._id) !== String(userId)));
       toast.info("Contact removed.");
     } catch (err) {

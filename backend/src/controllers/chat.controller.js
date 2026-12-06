@@ -1,8 +1,4 @@
-const Chat = require("../models/Chat.model");
+const { accessChat } = require("./message.controller");
 
-exports.createChat = async (req, res) => {
-  const chat = await Chat.create({
-    participants: [req.user.id, req.body.userId]
-  });
-  res.json(chat);
-};
+// Delegate legacy /api/chats endpoint to hardened accessChat (validates ObjectId, enforces mutual blocking & Socket.IO room join)
+exports.createChat = accessChat;

@@ -8,6 +8,7 @@ const {
   forgotPassword,
   resetPassword,
   verifyEmail,
+  resendVerification,
   googleAuth,
 } = require("../controllers/auth.controller");
 const auth = require("../middlewares/auth.middleware");
@@ -22,5 +23,6 @@ router.get("/me", auth, getMe);
 router.post("/forgot-password", passwordResetLimiter, forgotPassword);
 router.post("/reset-password", passwordResetLimiter, resetPassword);
 router.post("/verify-email", authRateLimiter, verifyEmail);
+router.post("/resend-verification", auth, passwordResetLimiter, resendVerification);
 
 module.exports = router;

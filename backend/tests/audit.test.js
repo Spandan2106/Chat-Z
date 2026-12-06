@@ -178,3 +178,74 @@ test("Socket.IO auth middleware rejects unauthenticated and forged-token handsha
   assert.ok(badTokenErr instanceof Error);
   assert.equal(badTokenErr.message, "Invalid authentication token");
 });
+
+test("HTTP API: auth validation rejects invalid registration, login, forgot-password, reset-password, and unconfigured Google OAuth", async () => {
+  const postJson = (path, body) =>
+    fetch(`${baseUrl}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  const regBadEmail = await postJson("/api/auth/register", {
+    username: "alice",
+    email: "not-an-email",
+    password: "password123",
+  });
+  assert.equal(regBadEmail.status, 400);
+
+  const regMismatch = await postJson("/api/auth/register", {
+    username: "alice",
+    email: "alice@example.com",
+    password: "password123",
+    confirmPassword: "different123",
+  });
+  assert.equal(regMismatch.status, 400);
+
+  const loginNoSql = await postJson("/api/auth/login", {
+    email: { $ne: "" },
+    password: { $ne: "" },
+  });
+  assert.equal(loginNoSql.status, 400);
+
+  const forgotBadEmail = await postJson("/api/auth/forgot-password", { email: "bad" });
+  assert.equal(forgotBadEmail.status, 400);
+
+  const resetShortPass = await postJson("/api/auth/reset-password", {
+    token: "abc",
+    password: "123",
+    confirmPassword: "123",
+  });
+  assert.equal(resetShortPass.status, 400);
+
+  const googleRes = await postJson("/api/auth/google", { credential: "dummy-id-token" });
+  assert.equal(googleRes.status, process.env.GOOGLE_CLIENT_ID ? 401 : 501);
+});
+
+test("HTTP API: blocking, group, support, contacts, and legacy /api/chats endpoints reject unauthenticated calls", async () => {
+  const checks = [
+    ["POST", "/api/chats", { userId: "507f1f77bcf86cd799439011" }],
+    ["PUT", "/api/users/block", { userId: "507f1f77bcf86cd799439011" }],
+    ["PUT", "/api/users/unblock", { userId: "507f1f77bcf86cd799439011" }],
+    ["PUT", "/api/users/addcontact", { userId: "507f1f77bcf86cd799439011" }],
+    ["POST", "/api/messages/group", { name: "Eng", users: ["507f1f77bcf86cd799439011"] }],
+    ["POST", "/api/messages/support", {}],
+    ["GET", "/api/messages/support/conversations", null],
+    ["POST", "/api/auth/resend-verification", {}],
+  ];
+
+  for (const [method, path, body] of checks) {
+    const res = await fetch(`${baseUrl}${path}`, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    assert.equal(res.status, 401, `Expected 401 for unauthenticated ${method} ${path}, got ${res.status}`);
+  }
+});
+
+test("blocking helper: self-block check always returns non-blocked cleanly", async () => {
+  const { isBlockedBetween } = require("../src/utils/blocking");
+  const result = await isBlockedBetween("507f1f77bcf86cd799439011", "507f1f77bcf86cd799439011");
+  assert.deepEqual(result, { blockedByA: false, blockedByB: false, eitherBlocked: false });
+});

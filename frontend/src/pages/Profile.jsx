@@ -25,6 +25,19 @@ export default function Profile() {
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
+
+  const handleResendVerification = async () => {
+    setResendingVerify(true);
+    try {
+      const { data } = await api.post("/auth/resend-verification");
+      toast.info(data?.message || "Verification link requested.");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Unable to issue verification email.");
+    } finally {
+      setResendingVerify(false);
+    }
+  };
 
   const handleAvatarUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -160,6 +173,9 @@ export default function Profile() {
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                   <Mail size={13} /> {user?.email}
                 </span>
+                <span style={{ color: user?.isEmailVerified ? "var(--success)" : "var(--warning)", fontWeight: 500 }}>
+                  {user?.isEmailVerified ? "Email verified" : "Email unverified"}
+                </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 5, textTransform: "capitalize" }}>
                   <Shield size={13} /> {user?.role || (user?.isAdmin ? "admin" : "user")}
                 </span>
@@ -169,6 +185,13 @@ export default function Profile() {
                   </span>
                 )}
               </div>
+              {!user?.isEmailVerified && (
+                <div style={{ marginTop: 6 }}>
+                  <Button size="sm" variant="secondary" loading={resendingVerify} onClick={handleResendVerification}>
+                    Resend verification email
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
 

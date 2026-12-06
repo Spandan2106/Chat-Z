@@ -12,7 +12,7 @@ const {
   clearAuthCookie,
 } = require("../utils/authHelpers");
 
-async function dispatchPasswordResetEmail({ email, resetUrl }) {
+async function dispatchEmailWebhook({ to, subject, text }) {
   // Never log raw secrets or passwords; if an email webhook is configured, call it server-side.
   const webhookUrl = process.env.EMAIL_WEBHOOK_URL;
   if (webhookUrl) {
@@ -23,11 +23,7 @@ async function dispatchPasswordResetEmail({ email, resetUrl }) {
           "Content-Type": "application/json",
           ...(process.env.EMAIL_API_KEY ? { Authorization: `Bearer ${process.env.EMAIL_API_KEY}` } : {}),
         },
-        body: JSON.stringify({
-          to: email,
-          subject: "Chat_Z Password Reset Request",
-          text: `Reset your Chat_Z password using this single-use link (expires in 15 minutes): ${resetUrl}`,
-        }),
+        body: JSON.stringify({ to, subject, text }),
       });
       return true;
     } catch (err) {
@@ -36,6 +32,14 @@ async function dispatchPasswordResetEmail({ email, resetUrl }) {
     }
   }
   return false;
+}
+
+async function dispatchPasswordResetEmail({ email, resetUrl }) {
+  return dispatchEmailWebhook({
+    to: email,
+    subject: "Chat_Z Password Reset Request",
+    text: `Reset your Chat_Z password using this single-use link (expires in 15 minutes): ${resetUrl}`,
+  });
 }
 
 exports.getProviders = (req, res) => {
@@ -248,6 +252,40 @@ exports.verifyEmail = async (req, res) => {
     return res.json({ message: "Email verified successfully" });
   } catch (error) {
     return res.status(500).json({ message: "Failed to verify email" });
+  }
+};
+
+exports.resendVerification = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (user.isEmailVerified) {
+      return res.json({ message: "Your email address is already verified." });
+    }
+
+    const rawToken = generateSecureToken();
+    user.emailVerificationTokenHash = hashToken(rawToken);
+    user.emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await user.save();
+
+    const baseOrigin =
+      process.env.FRONTEND_URL ||
+      `${req.headers["x-forwarded-proto"] || req.protocol}://${req.headers["x-forwarded-host"] || req.headers.host}`;
+    const verifyUrl = `${baseOrigin.replace(/\/$/, "")}/verify-email?token=${encodeURIComponent(rawToken)}`;
+
+    const dispatched = await dispatchEmailWebhook({
+      to: user.email,
+      subject: "Verify your Chat_Z email address",
+      text: `Confirm your Chat_Z email address using this single-use link (expires in 24 hours): ${verifyUrl}`,
+    });
+
+    return res.json({
+      message: dispatched
+        ? "A fresh verification link has been sent to your email address."
+        : "Verification token generated. Configure EMAIL_WEBHOOK_URL to enable outbound email delivery.",
+    });
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to issue verification email" });
   }
 };
 

@@ -45,6 +45,7 @@ export default function Users() {
 
   const [onlineUserIds, setOnlineUserIds] = useState([]);
   const [blockedIds, setBlockedIds] = useState([]);
+  const [blockedByOtherIds, setBlockedByOtherIds] = useState([]);
   const [typingUsers, setTypingUsers] = useState([]);
 
   const [newChatOpen, setNewChatOpen] = useState(false);
@@ -67,6 +68,14 @@ export default function Users() {
       const { data } = await api.get("/messages/chat");
       const list = Array.isArray(data) ? data : [];
       setChats(list);
+      const incomingBlocked = [];
+      list.forEach((c) => {
+        if (!c.isGroupChat && c.blockedByOther) {
+          const other = (c.users || []).find((u) => String(u._id || u) !== currentUserId);
+          if (other) incomingBlocked.push(String(other._id || other));
+        }
+      });
+      setBlockedByOtherIds(incomingBlocked);
       return list;
     } catch (err) {
       toast.error(err.response?.data?.message || "Unable to load conversations.");
@@ -74,7 +83,7 @@ export default function Users() {
     } finally {
       setChatsLoading(false);
     }
-  }, [toast]);
+  }, [currentUserId, toast]);
 
   const fetchBlocked = useCallback(async () => {
     try {
@@ -213,6 +222,19 @@ export default function Users() {
 
     const handleGroupUpdate = (updatedChat) => {
       if (!updatedChat?._id) return;
+      const stillMember = (updatedChat.users || []).some(
+        (u) => String(u._id || u) === currentUserId
+      );
+      if (!stillMember) {
+        setChats((prev) => prev.filter((c) => String(c._id) !== String(updatedChat._id)));
+        if (selectedChatRef.current && String(selectedChatRef.current._id) === String(updatedChat._id)) {
+          setSelectedChat(null);
+          setMessages([]);
+          setInfoOpen(false);
+          toast.info("You are no longer a member of this group.");
+        }
+        return;
+      }
       setChats((prev) => {
         const exists = prev.some((c) => String(c._id) === String(updatedChat._id));
         if (!exists) return [updatedChat, ...prev];
@@ -225,9 +247,11 @@ export default function Users() {
       }
     };
 
-    const handleGroupDeleted = ({ chatId }) => {
-      setChats((prev) => prev.filter((c) => String(c._id) !== String(chatId)));
-      if (selectedChatRef.current && String(selectedChatRef.current._id) === String(chatId)) {
+    const handleGroupDeleted = (payload) => {
+      const deletedId = typeof payload === "string" ? payload : payload?.chatId;
+      if (!deletedId) return;
+      setChats((prev) => prev.filter((c) => String(c._id) !== String(deletedId)));
+      if (selectedChatRef.current && String(selectedChatRef.current._id) === String(deletedId)) {
         setSelectedChat(null);
         setMessages([]);
         setInfoOpen(false);
@@ -235,16 +259,38 @@ export default function Users() {
       }
     };
 
-    const handleBlockStatus = () => {
+    const handleBlockStatus = (payload) => {
       fetchBlocked();
+      if (payload?.direction === "incoming" && payload?.targetUserId) {
+        const target = String(payload.targetUserId);
+        setBlockedByOtherIds((prev) =>
+          payload.blocked
+            ? prev.includes(target)
+              ? prev
+              : [...prev, target]
+            : prev.filter((id) => id !== target)
+        );
+      }
+    };
+
+    const syncOnlinePresence = () => {
+      if (socket.connected) {
+        socket.emit("get-online-users", (ids) => {
+          if (Array.isArray(ids)) setOnlineUserIds(ids.map(String));
+        });
+      }
     };
 
     const handleReconnect = () => {
+      syncOnlinePresence();
       fetchChats();
+      fetchBlocked();
       if (selectedChatRef.current?._id) {
         fetchMessages(selectedChatRef.current._id);
       }
     };
+
+    syncOnlinePresence();
 
     socket.on("online-users", handleOnlineUsers);
     socket.on("message received", handleMessageReceived);
@@ -436,6 +482,10 @@ export default function Users() {
     !activeDisplay.isGroup &&
     activeDisplay.otherUser &&
     blockedIds.includes(String(activeDisplay.otherUser._id));
+  const isBlockedByOther =
+    !activeDisplay.isGroup &&
+    activeDisplay.otherUser &&
+    blockedByOtherIds.includes(String(activeDisplay.otherUser._id));
 
   return (
     <div className="cz-chat-layout">
@@ -613,6 +663,11 @@ export default function Users() {
                   >
                     Unblock
                   </Button>
+                </div>
+              ) : isBlockedByOther ? (
+                <div className="cz-alert cz-alert-warning" style={{ alignItems: "center" }}>
+                  <Ban size={15} />
+                  <span>You cannot send messages in this conversation because this user has blocked you.</span>
                 </div>
               ) : (
                 <>
