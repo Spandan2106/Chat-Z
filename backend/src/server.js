@@ -165,7 +165,10 @@ io.on("connection", async (socket) => {
   });
 });
 
-const PORT = 3000;
+// Respect custom local PORT (e.g. PORT=5000 in .env), while keeping port 3000 in AI Studio preview where PORT=8080 is injected.
+const envPort = Number(process.env.PORT);
+const isHostedSandbox = Boolean(process.env.K_SERVICE || envPort === 8080);
+const PORT = !isHostedSandbox && envPort > 0 ? envPort : 3000;
 const HOST = "0.0.0.0";
 
 if (require.main === module) {

@@ -1,0 +1,772 @@
+PS E:\TMSL\GitHub\Real-time-chat--app-2026> cd frontend
+PS E:\TMSL\GitHub\Real-time-chat--app-2026\frontend> npm run dev
+
+> frontend@0.0.0 dev
+> vite
+
+
+  ROLLDOWN-VITE v7.2.5  ready in 276 ms
+
+  ➜  Local:   http://localhost:3000/
+  ➜  Network: http://10.46.97.158:3000/
+  ➜  press h + enter to show help
+5:35:53 pm [vite] Internal server error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+      at TransformPluginContext._formatLog (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:30679:43)
+      at TransformPluginContext.error (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:30676:14)
+      at normalizeUrl (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:28717:18)
+      at async file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:28780:32
+      at async Promise.all (index 1)
+      at async TransformPluginContext.transform (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:28748:4)
+      at async EnvironmentPluginContainer.transform (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:30468:14)
+      at async loadAndTransform (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:21586:26)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x2)
+5:35:53 pm [vite] Internal server error: Failed to resolve import "lucide-react" from "src/App.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/App.jsx:2:24
+  1  |  import { Routes, Route, Navigate } from "react-router-dom";
+  2  |  import { Loader2 } from "lucide-react";
+     |                           ^
+  3  |  import { useAuth } from "./context/AuthContext";
+  4  |  import AppShell from "./components/AppShell";
+      at TransformPluginContext._formatLog (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:30679:43)
+      at TransformPluginContext.error (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:30676:14)
+      at normalizeUrl (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:28717:18)
+      at async file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:28780:32
+      at async Promise.all (index 1)
+      at async TransformPluginContext.transform (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:28748:4)
+      at async EnvironmentPluginContainer.transform (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:30468:14)
+      at async loadAndTransform (file:///E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/node_modules/vite/dist/node/chunks/node.js:21586:26)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/App.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/App.jsx:2:24
+  1  |  import { Routes, Route, Navigate } from "react-router-dom";
+  2  |  import { Loader2 } from "lucide-react";
+     |                           ^
+  3  |  import { useAuth } from "./context/AuthContext";
+  4  |  import AppShell from "./components/AppShell";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/App.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/App.jsx:2:24
+  1  |  import { Routes, Route, Navigate } from "react-router-dom";
+  2  |  import { Loader2 } from "lucide-react";
+     |                           ^
+  3  |  import { useAuth } from "./context/AuthContext";
+  4  |  import AppShell from "./components/AppShell"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/ForgotPassword.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/ForgotPassword.jsx:3:59
+  1  |  import { useState } from "react";
+  2  |  import { Link } from "react-router-dom";
+  3  |  import { Mail, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
+     |                                                              ^
+  4  |  import api from "../api/axios";
+  5  |  import { Button } from "../components/ui/Primitives";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/ForgotPassword.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/ForgotPassword.jsx:3:59
+  1  |  import { useState } from "react";
+  2  |  import { Link } from "react-router-dom";
+  3  |  import { Mail, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
+     |                                                              ^
+  4  |  import api from "../api/axios";
+  5  |  import { Button } from "../components/ui/Primitives"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Register.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Register.jsx:3:66
+  1  |  import { useState } from "react";
+  2  |  import { useNavigate, Link } from "react-router-dom";
+  3  |  import { User, Mail, Lock, Globe, Eye, EyeOff, AlertCircle } from "lucide-react";
+     |                                                                     ^
+  4  |  import { useAuth } from "../context/AuthContext";
+  5  |  import { useToast } from "../context/ToastContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Register.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Register.jsx:3:66
+  1  |  import { useState } from "react";
+  2  |  import { useNavigate, Link } from "react-router-dom";
+  3  |  import { User, Mail, Lock, Globe, Eye, EyeOff, AlertCircle } from "lucide-react";
+     |                                                                     ^
+  4  |  import { useAuth } from "../context/AuthContext";
+  5  |  import { useToast } from "../context/ToastContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Login.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Login.jsx:3:93
+  1  |  import { useState, useEffect, useRef } from "react";
+  2  |  import { useNavigate, Link } from "react-router-dom";
+  3  |  import { Mail, Lock, Eye, EyeOff, AlertCircle, ShieldCheck, MessageSquare, Headphones } from "lucide-react";
+     |                                                                                                ^
+  4  |  import { useAuth } from "../context/AuthContext";
+  5  |  import api from "../api/axios";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Login.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Login.jsx:3:93
+  1  |  import { useState, useEffect, useRef } from "react";
+  2  |  import { useNavigate, Link } from "react-router-dom";
+  3  |  import { Mail, Lock, Eye, EyeOff, AlertCircle, ShieldCheck, MessageSquare, Headphones } from "lucide-react";
+     |                                                                                                ^
+  4  |  import { useAuth } from "../context/AuthContext";
+  5  |  import api from "../api/axios"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/ResetPassword.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/ResetPassword.jsx:3:82
+  1  |  import { useState } from "react";
+  2  |  import { Link, useSearchParams, useNavigate } from "react-router-dom";
+  3  |  import { Lock, KeyRound, Eye, EyeOff, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
+     |                                                                                     ^
+  4  |  import api from "../api/axios";
+  5  |  import { Button } from "../components/ui/Primitives";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/ResetPassword.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/ResetPassword.jsx:3:82
+  1  |  import { useState } from "react";
+  2  |  import { Link, useSearchParams, useNavigate } from "react-router-dom";
+  3  |  import { Lock, KeyRound, Eye, EyeOff, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
+     |                                                                                     ^
+  4  |  import api from "../api/axios";
+  5  |  import { Button } from "../components/ui/Primitives"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Users.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Users.jsx:13:7
+  1  |  import { useState, useEffect, useRef, useCallback } from "react";
+  2  |  import { useLocation } from "react-router-dom";
+  3  |  import { ArrowLeft, Info, Paperclip, Search, Send, X, Ban, MessageSquare, Plus } from "lucide-react";
+     |                                                                                         ^
+  4  |  import api from "../api/axios";
+  5  |  import { socket } from "../socket/socket";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Users.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Users.jsx:13:7
+  1  |  import { useState, useEffect, useRef, useCallback } from "react";
+  2  |  import { useLocation } from "react-router-dom";
+  3  |  import { ArrowLeft, Info, Paperclip, Search, Send, X, Ban, MessageSquare, Plus } from "lucide-react";
+     |                                                                                         ^
+  4  |  import api from "../api/axios";
+  5  |  import { socket } from "../socket/socket"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/VerifyEmail.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/VerifyEmail.jsx:3:51
+  1  |  import { useEffect, useState } from "react";
+  2  |  import { Link, useSearchParams } from "react-router-dom";
+  3  |  import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+     |                                                      ^
+  4  |  import api from "../api/axios";
+  5  |  import { Button } from "../components/ui/Primitives";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/VerifyEmail.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/VerifyEmail.jsx:3:51
+  1  |  import { useEffect, useState } from "react";
+  2  |  import { Link, useSearchParams } from "react-router-dom";
+  3  |  import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+     |                                                      ^
+  4  |  import api from "../api/axios";
+  5  |  import { Button } from "../components/ui/Primitives"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Settings.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Settings.jsx:2:53
+  1  |  import { Outlet, useLocation, useNavigate } from "react-router-dom";
+  2  |  import { Bell, Lock, Shield, History, Sliders } from "lucide-react";
+     |                                                        ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Settings.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Settings.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Settings.jsx:2:53
+  1  |  import { Outlet, useLocation, useNavigate } from "react-router-dom";
+  2  |  import { Bell, Lock, Shield, History, Sliders } from "lucide-react";
+     |                                                        ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Settings.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/About.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/About.jsx:2:58
+  1  |  import { Link } from "react-router-dom";
+  2  |  import { Shield, Zap, Users, Headphones, ArrowLeft } from "lucide-react";
+     |                                                             ^
+  3  |  import { useAuth } from "../context/AuthContext";
+  4  |  import { Button } from "../components/ui/Primitives";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/About.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/About.jsx:2:58
+  1  |  import { Link } from "react-router-dom";
+  2  |  import { Shield, Zap, Users, Headphones, ArrowLeft } from "lucide-react";
+     |                                                             ^
+  3  |  import { useAuth } from "../context/AuthContext";
+  4  |  import { Button } from "../components/ui/Primitives"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Support.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Support.jsx:12:7
+  1  |  import { useState, useEffect, useRef, useCallback } from "react";
+  2  |  ..., Ticket as TicketIcon, MessageSquare, Paperclip, X } from "lucide-react";
+     |                                                                 ^
+  3  |  import api from "../api/axios";
+  4  |  import { socket } from "../socket/socket";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Support.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Support.jsx:12:7
+  1  |  import { useState, useEffect, useRef, useCallback } from "react";
+  2  |  ..., Ticket as TicketIcon, MessageSquare, Paperclip, X } from "lucide-react";
+     |                                                                 ^
+  3  |  import api from "../api/axios";
+  4  |  import { socket } from "../socket/socket"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Team.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Team.jsx:2:26
+  1  |  import { Link } from "react-router-dom";
+  2  |  import { ArrowLeft } from "lucide-react";
+     |                             ^
+  3  |  import { useAuth } from "../context/AuthContext";
+  4  |  import { Avatar, Button } from "../components/ui/Primitives";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Team.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Team.jsx:2:26
+  1  |  import { Link } from "react-router-dom";
+  2  |  import { ArrowLeft } from "lucide-react";
+     |                             ^
+  3  |  import { useAuth } from "../context/AuthContext";
+  4  |  import { Avatar, Button } from "../components/ui/Primitives"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/AppShell.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/AppShell.jsx:15:7
+  1  |  import { useState, useRef, useEffect } from "react";
+  2  |  import { useLocation, useNavigate } from "react-router-dom";
+  3  |  ...ettings, User, Sun, Moon, LogOut, ChevronDown, Info } from "lucide-react";
+     |                                                                 ^
+  4  |  import { useAuth } from "../context/AuthContext";
+  5  |  import { useTheme } from "../context/ThemeContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/AppShell.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/AppShell.jsx:15:7
+  1  |  import { useState, useRef, useEffect } from "react";
+  2  |  import { useLocation, useNavigate } from "react-router-dom";
+  3  |  ...ettings, User, Sun, Moon, LogOut, ChevronDown, Info } from "lucide-react";
+     |                                                                 ^
+  4  |  import { useAuth } from "../context/AuthContext";
+  5  |  import { useTheme } from "../context/ThemeContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/settings/Notifications.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/settings/Notifications.jsx:2:22
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { Check } from "lucide-react";
+     |                         ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useToast } from "../../context/ToastContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/settings/Notifications.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/settings/Notifications.jsx:2:22
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { Check } from "lucide-react";
+     |                         ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useToast } from "../../context/ToastContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Admin.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Admin.jsx:18:7
+  1  |  import { useState, useEffect, useCallback } from "react";
+  2  |  import { useNavigate } from "react-router-dom";
+  3  |  ...h2, Server, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+     |                                                                 ^
+  4  |  import api from "../api/axios";
+  5  |  import { useToast } from "../context/ToastContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Admin.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Admin.jsx:18:7
+  1  |  import { useState, useEffect, useCallback } from "react";
+  2  |  import { useNavigate } from "react-router-dom";
+  3  |  ...h2, Server, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+     |                                                                 ^
+  4  |  import api from "../api/axios";
+  5  |  import { useToast } from "../context/ToastContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/settings/DeviceLinking.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/settings/DeviceLinking.jsx:1:43
+  1  |  import { Sun, Moon, Monitor, LogOut } from "lucide-react";
+     |                                              ^
+  2  |  import { useTheme } from "../../context/ThemeContext";
+  3  |  import { useAuth } from "../../context/AuthContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/settings/DeviceLinking.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/settings/DeviceLinking.jsx:1:43
+  1  |  import { Sun, Moon, Monitor, LogOut } from "lucide-react";
+     |                                              ^
+  2  |  import { useTheme } from "../../context/ThemeContext";
+  3  |  import { useAuth } from "../../context/AuthContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/settings/ChatHistory.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/settings/ChatHistory.jsx:2:30
+  1  |  import { useState, useEffect, useCallback } from "react";
+  2  |  import { Check, Trash2 } from "lucide-react";
+     |                                 ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useToast } from "../../context/ToastContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/settings/ChatHistory.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/settings/ChatHistory.jsx:2:30
+  1  |  import { useState, useEffect, useCallback } from "react";
+  2  |  import { Check, Trash2 } from "lucide-react";
+     |                                 ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useToast } from "../../context/ToastContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/settings/Security.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/settings/Security.jsx:2:30
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { Check, LogOut } from "lucide-react";
+     |                                 ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useAuth } from "../../context/AuthContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/settings/Security.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/settings/Security.jsx:2:30
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { Check, LogOut } from "lucide-react";
+     |                                 ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useAuth } from "../../context/AuthContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Profile.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Profile.jsx:3:69
+  1  |  import { useState, useRef } from "react";
+  2  |  import { useNavigate } from "react-router-dom";
+  3  |  import { Camera, Check, KeyRound, Trash2, Mail, Globe, Shield } from "lucide-react";
+     |                                                                        ^
+  4  |  import api from "../api/axios";
+  5  |  import { useAuth } from "../context/AuthContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Profile.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Profile.jsx:3:69
+  1  |  import { useState, useRef } from "react";
+  2  |  import { useNavigate } from "react-router-dom";
+  3  |  import { Camera, Check, KeyRound, Trash2, Mail, Globe, Shield } from "lucide-react";
+     |                                                                        ^
+  4  |  import api from "../api/axios";
+  5  |  import { useAuth } from "../context/AuthContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Contacts.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Contacts.jsx:11:7
+  1  |  import { useState, useEffect, useCallback } from "react";
+  2  |  import { useNavigate } from "react-router-dom";
+  3  |  import { Search, MessageSquare, UserPlus, UserMinus, Ban, ShieldCheck, Users as UsersIcon } from "lucide-react";
+     |                                                                                                    ^
+  4  |  import api from "../api/axios";
+  5  |  import { useToast } from "../context/ToastContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/Contacts.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/Contacts.jsx:11:7
+  1  |  import { useState, useEffect, useCallback } from "react";
+  2  |  import { useNavigate } from "react-router-dom";
+  3  |  import { Search, MessageSquare, UserPlus, UserMinus, Ban, ShieldCheck, Users as UsersIcon } from "lucide-react";
+     |                                                                                                    ^
+  4  |  import api from "../api/axios";
+  5  |  import { useToast } from "../context/ToastContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/settings/Privacy.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/settings/Privacy.jsx:2:35
+  1  |  import { useState, useEffect, useCallback } from "react";
+  2  |  import { Check, ShieldCheck } from "lucide-react";
+     |                                      ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useToast } from "../../context/ToastContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/pages/settings/Privacy.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/pages/settings/Privacy.jsx:2:35
+  1  |  import { useState, useEffect, useCallback } from "react";
+  2  |  import { Check, ShieldCheck } from "lucide-react";
+     |                                      ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useToast } from "../../context/ToastContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x3)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x4)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x5)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x6)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x7)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x8)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x9)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x10)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x11)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x12)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x13)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/context/ToastContext.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx:2:51
+  1  |  import { createContext, useContext, useState, useCallback } from "react";
+  2  |  import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+     |                                                      ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/context/ToastContext.jsx";
+  4  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime"; (x14)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/chat/ConversationInfoPanel.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/ConversationInfoPanel.jsx:15:7
+  1  |  import { useState, useRef } from "react";
+  2  |  import { X, UserPlus, UserMinus, Shield, Crown, LogOut, Trash2, Ban, Flag, Camera, Check, Search } from "lucide-react";
+     |                                                                                                           ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useToast } from "../../context/ToastContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/chat/ConversationInfoPanel.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/ConversationInfoPanel.jsx:15:7
+  1  |  import { useState, useRef } from "react";
+  2  |  import { X, UserPlus, UserMinus, Shield, Crown, LogOut, Trash2, Ban, Flag, Camera, Check, Search } from "lucide-react";
+     |                                                                                                           ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useToast } from "../../context/ToastContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/chat/NewChatModals.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/NewChatModals.jsx:2:33
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { Search, Check, X } from "lucide-react";
+     |                                    ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useToast } from "../../context/ToastContext";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/chat/NewChatModals.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/NewChatModals.jsx:2:33
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { Search, Check, X } from "lucide-react";
+     |                                    ^
+  3  |  import api from "../../api/axios";
+  4  |  import { useToast } from "../../context/ToastContext"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/chat/ConversationSidebar.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/ConversationSidebar.jsx:1:68
+  1  |  import { Search, Plus, Users as UsersIcon, MessageSquarePlus } from "lucide-react";
+     |                                                                       ^
+  2  |  import { Avatar, Button, EmptyState, SkeletonRows } from "../ui/Primitives";
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/ConversationSidebar.jsx";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/chat/ConversationSidebar.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/ConversationSidebar.jsx:1:68
+  1  |  import { Search, Plus, Users as UsersIcon, MessageSquarePlus } from "lucide-react";
+     |                                                                       ^
+  2  |  import { Avatar, Button, EmptyState, SkeletonRows } from "../ui/Primitives";
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/ConversationSidebar.jsx"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/chat/ConversationSidebar.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/ConversationSidebar.jsx:1:68
+  1  |  import { Search, Plus, Users as UsersIcon, MessageSquarePlus } from "lucide-react";
+     |                                                                       ^
+  2  |  import { Avatar, Button, EmptyState, SkeletonRows } from "../ui/Primitives";
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/ConversationSidebar.jsx"; (x3)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/chat/MessageFeed.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/MessageFeed.jsx:12:7
+  1  |  import { useState, useRef, useEffect } from "react";
+  2  |  import { Check, CheckCheck, Reply, Pencil, Trash2, SmilePlus, FileText, Download, MessageSquare } from "lucide-react";
+     |                                                                                                          ^
+  3  |  import { Avatar, Button, EmptyState, SkeletonRows, resolveAssetUrl } from "../ui/Primitives";
+  4  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/MessageFeed.jsx";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/chat/MessageFeed.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/MessageFeed.jsx:12:7
+  1  |  import { useState, useRef, useEffect } from "react";
+  2  |  import { Check, CheckCheck, Reply, Pencil, Trash2, SmilePlus, FileText, Download, MessageSquare } from "lucide-react";
+     |                                                                                                          ^
+  3  |  import { Avatar, Button, EmptyState, SkeletonRows, resolveAssetUrl } from "../ui/Primitives";
+  4  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/MessageFeed.jsx"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/chat/MessageFeed.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/MessageFeed.jsx:12:7
+  1  |  import { useState, useRef, useEffect } from "react";
+  2  |  import { Check, CheckCheck, Reply, Pencil, Trash2, SmilePlus, FileText, Download, MessageSquare } from "lucide-react";
+     |                                                                                                          ^
+  3  |  import { Avatar, Button, EmptyState, SkeletonRows, resolveAssetUrl } from "../ui/Primitives";
+  4  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/chat/MessageFeed.jsx"; (x3)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime";
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x2)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x3)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x4)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x5)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x6)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x7)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x8)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x9)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x10)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x11)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x12)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x13)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x14)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x15)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x16)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x17)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x18)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x19)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x20)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x21)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x22)
+5:35:53 pm [vite] (client) Pre-transform error: Failed to resolve import "lucide-react" from "src/components/ui/Primitives.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx:2:34
+  1  |  import { useState, useEffect } from "react";
+  2  |  import { X, Loader2, Users } from "lucide-react";
+     |                                     ^
+  3  |  var _jsxFileName = "E:/TMSL/GitHub/Real-time-chat--app-2026/frontend/src/components/ui/Primitives.jsx";
+  4  |  import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"; (x23)
+  
