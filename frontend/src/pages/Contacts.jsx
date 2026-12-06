@@ -1,325 +1,305 @@
-import { useState, useEffect } from "react";
-import api from "../api/axios";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-import { socket } from "../socket/socket";
+import {
+  Search,
+  MessageSquare,
+  UserPlus,
+  UserMinus,
+  Ban,
+  ShieldCheck,
+  Users as UsersIcon,
+} from "lucide-react";
+import api from "../api/axios";
+import { useToast } from "../context/ToastContext";
+import { Avatar, Button, EmptyState, SkeletonRows } from "../components/ui/Primitives";
 
 export default function Contacts() {
-  const { user } = useAuth();
-  const [contacts, setContacts] = useState([]);
-  const [groups, setGroups] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [onlineUsers, setOnlineUsers] = useState([]);
-  const [globalSearchResults, setGlobalSearchResults] = useState([]);
-  const [globalGroupResults, setGlobalGroupResults] = useState([]);
-  const [isGlobalSearching, setIsGlobalSearching] = useState(false);
   const navigate = useNavigate();
+  const toast = useToast();
 
-  useEffect(() => {
-    if (!user) return;
+  const [tab, setTab] = useState("contacts");
+  const [contacts, setContacts] = useState([]);
+  const [directory, setDirectory] = useState([]);
+  const [blocked, setBlocked] = useState([]);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
 
-    socket.emit("setup", user);
-
-    const handleOnlineUsers = (users) => {
-      setOnlineUsers(users);
-    };
-
-    const handleUserOnline = ({ userId }) => {
-      setOnlineUsers((prev) => [...new Set([...prev, userId])]);
-    };
-
-    const handleUserOffline = ({ userId }) => {
-      setOnlineUsers((prev) => prev.filter((id) => id !== userId));
-    };
-
-    socket.on("online-users", handleOnlineUsers);
-    socket.on("user-online", handleUserOnline);
-    socket.on("user-offline", handleUserOffline);
-
-    return () => {
-      socket.off("online-users", handleOnlineUsers);
-      socket.off("user-online", handleUserOnline);
-      socket.off("user-offline", handleUserOffline);
-    };
-  }, [user]);
-
-  const handleRefresh = async () => {
+  const loadContactsAndBlocked = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
-      const contactsRes = await api.get("/users/contacts");
-      const contactsData = Array.isArray(contactsRes.data) ? contactsRes.data : [];
-      setContacts(contactsData.filter(u => u));
-      
-      const chatsRes = await api.get("/messages/chat");
-      const groupChats = (Array.isArray(chatsRes.data) ? chatsRes.data : []).filter(c => c && c.isGroupChat);
-      setGroups(groupChats);
+      const [contactsRes, blockedRes] = await Promise.all([
+        api.get("/users/contacts"),
+        api.get("/users/blocked"),
+      ]);
+      setContacts(Array.isArray(contactsRes.data) ? contactsRes.data : []);
+      setBlocked(Array.isArray(blockedRes.data) ? blockedRes.data : []);
     } catch (err) {
-      console.error(err);
-      setError("Failed to refresh contacts.");
+      toast.error(err.response?.data?.message || "Unable to load contacts.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
-    handleRefresh();
-  }, []);
+    const timer = setTimeout(() => {
+      loadContactsAndBlocked();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadContactsAndBlocked]);
 
   useEffect(() => {
-    const delayDebounceFn = setTimeout(async () => {
-      if (searchQuery.trim()) {
-        setIsGlobalSearching(true);
-        try {
-          // Search Users
-          const { data: usersData } = await api.get(`/users?search=${searchQuery.trim()}`);
-          const newUsers = Array.isArray(usersData) ? usersData.filter(u => 
-            u._id !== user._id
-          ) : [];
-          setGlobalSearchResults(newUsers);
-
-          // Search Groups
-          const { data: groupsData } = await api.get(`/messages/groups?search=${searchQuery.trim()}`);
-          setGlobalGroupResults(Array.isArray(groupsData) ? groupsData : []);
-        } catch (error) {
-          console.error("Global search failed", error);
-        } finally {
-          setIsGlobalSearching(false);
-        }
-      } else {
-        setGlobalSearchResults([]);
-        setGlobalGroupResults([]);
-      }
-    }, 500);
-
-    return () => clearTimeout(delayDebounceFn);
-  }, [searchQuery, contacts, user._id]);
-
-  const handleContactClick = (contact) => {
-    navigate("/users", { state: { contactId: contact._id } });
-  };
-
-  const handleGroupClick = (group) => {
-    navigate("/users", { state: { selectedChat: group } });
-  };
-
-  const handleRemoveContact = async (e, contactId) => {
-    e.stopPropagation(); // Prevent navigation when clicking the remove button
-    if (window.confirm("Are you sure you want to remove this contact?")) {
+    if (tab !== "directory") return;
+    let active = true;
+    const timer = setTimeout(async () => {
       try {
-        await api.put("/users/removecontact", { userId: contactId });
-        setContacts(prevContacts => prevContacts.filter(c => c._id !== contactId));
-      } catch (err) {
-        console.error("Failed to remove contact", err);
-        alert("Failed to remove contact. Please try again.");
+        const { data } = await api.get(`/users?search=${encodeURIComponent(query.trim())}&limit=30`);
+        if (active) setDirectory(Array.isArray(data) ? data : []);
+      } catch {
+        if (active) setDirectory([]);
       }
-    }
-  };
+    }, 180);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [tab, query]);
 
-  const handleAddGlobalUser = async (e, userId) => {
-    e.stopPropagation();
+  const contactIds = new Set(contacts.map((c) => String(c._id)));
+  const blockedIds = new Set(blocked.map((b) => String(b._id)));
+
+  const handleStartChat = async (userId) => {
+    setBusyId(userId);
     try {
-      const { data } = await api.put("/users/addcontact", { userId });
-      setContacts(data);
-      setGlobalSearchResults(prev => prev.filter(u => u._id !== userId));
-      alert("User added to contacts!");
+      const { data } = await api.post("/messages/chat", { userId });
+      navigate("/users", { state: { selectedChatId: data._id } });
     } catch (err) {
-      console.error(err);
-      alert("Failed to add contact");
+      toast.error(err.response?.data?.message || "Unable to open conversation.");
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const handleJoinGroup = async (e, group) => {
-    e.stopPropagation();
-    if (window.confirm(`Join group "${group.chatName}"?`)) {
-      try {
-        await api.put("/messages/groupadd", {
-          chatId: group._id,
-          userId: user._id
-        });
-        alert("Joined group!");
-        setGroups(prev => [...prev, group]);
-        setGlobalGroupResults(prev => prev.filter(g => g._id !== group._id));
-      } catch (err) {
-        console.error(err);
-        alert("Failed to join group");
-      }
+  const handleAddContact = async (userId) => {
+    setBusyId(userId);
+    try {
+      await api.put("/users/addcontact", { contactId: userId });
+      await loadContactsAndBlocked();
+      toast.success("Contact added.");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Unable to add contact.");
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const handleBlockContact = async (e, contactId) => {
-    e.stopPropagation();
-    if (window.confirm("Are you sure you want to block this contact?")) {
-      try {
-        await api.put("/users/block", { userId: contactId });
-        setContacts(prevContacts => prevContacts.filter(c => c._id !== contactId));
-      } catch (err) {
-        console.error("Failed to block contact", err);
-        alert("Failed to block contact. Please try again.");
-      }
+  const handleRemoveContact = async (userId) => {
+    setBusyId(userId);
+    try {
+      await api.put("/users/removecontact", { contactId: userId });
+      setContacts((prev) => prev.filter((c) => String(c._id) !== String(userId)));
+      toast.info("Contact removed.");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Unable to remove contact.");
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const renderAvatar = (u) => {
-    const baseUrl = import.meta.env.VITE_API_URL || "";
-    const avatarUrl = u.avatar 
-      ? u.avatar.startsWith('http') ? u.avatar : `${baseUrl.replace(/\/api$/, '')}/${u.avatar.replace(/\\/g, "/").replace(/^\//, "")}`
-      : "https://icon-library.com/images/anonymous-avatar-icon/anonymous-avatar-icon-25.jpg";
-    return <img src={avatarUrl} className="avatar" alt={u.username} />;
+  const handleToggleBlock = async (userId, shouldBlock) => {
+    setBusyId(userId);
+    try {
+      await api.put(shouldBlock ? "/users/block" : "/users/unblock", { userId });
+      await loadContactsAndBlocked();
+      toast.info(shouldBlock ? "User blocked." : "User unblocked.");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Unable to update block status.");
+    } finally {
+      setBusyId(null);
+    }
   };
 
-  const filteredContacts = contacts.filter(c =>
-    (c.username && c.username.toLowerCase().includes(searchQuery.toLowerCase())) ||
-    (c.email && c.email.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  const filterList = (list) => {
+    if (!query.trim()) return list;
+    const q = query.trim().toLowerCase();
+    return list.filter(
+      (u) =>
+        (u.username || "").toLowerCase().includes(q) ||
+        (u.email || "").toLowerCase().includes(q)
+    );
+  };
 
-  const filteredGroups = groups.filter(g =>
-    g.chatName && g.chatName.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const displayedList =
+    tab === "contacts"
+      ? filterList(contacts)
+      : tab === "blocked"
+      ? filterList(blocked)
+      : directory;
 
   return (
-    <div className="app-container" style={{ flexDirection: 'column', height: '100vh', margin: 0, padding: 0 }}>
-      <div className="page-layout" style={{ flex: 1, height: 'auto', marginTop: '60px', marginBottom: '30px', overflowY: 'auto', alignItems: 'flex-start', paddingTop: '20px' }}>
-        <div className="settings-section-box" style={{ width: '95%', maxWidth: '1000px', margin: '0 auto', paddingBottom: '20px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', marginBottom: '20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ color: 'var(--text-primary)', margin: 0, fontSize: '24px' }}>Contacts</h2>
-              <button onClick={handleRefresh} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '20px' }} title="Refresh">🔄</button>
-            </div>
-            <input 
-              type="text"
-              placeholder="Search contacts..."
-              className="chat-input"
-              style={{ width: '100%', padding: '12px', fontSize: '16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+    <div className="cz-scroll-page">
+      <div className="cz-container" style={{ maxWidth: 920, display: "flex", flexDirection: "column", gap: 20 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <div>
+            <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600 }}>Contacts &amp; Directory</h1>
+            <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)", marginTop: 2 }}>
+              Manage saved contacts, discover workspace members, and control blocked accounts.
+            </p>
           </div>
-          
-          {searchQuery && (
-            <div style={{ marginBottom: '20px' }}>
-              <h3 style={{ color: 'var(--text-primary)', fontSize: '18px', marginBottom: '10px' }}>Global User Results</h3>
-              {isGlobalSearching ? (
-                <p style={{ color: 'var(--text-secondary)' }}>Searching...</p>
-              ) : globalSearchResults.length > 0 ? (
-                <div className="user-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '10px' }}>
-                  {globalSearchResults.map(u => {
-                    const isContact = contacts.some(c => c._id === u._id);
-                    return (
-                    <div key={u._id} className="user-item contact-card" style={{ cursor: 'default' }}>
-                      {renderAvatar(u)}
-                      <div className="user-info">
-                        <div className="user-name" style={{ color: 'var(--text-primary)', fontWeight: '500' }}>{u.username}</div>
-                        <div className="user-status" style={{ color: 'var(--text-secondary)' }}>{u.email}</div>
-                      </div>
-                      {isContact ? (
-                        <button className="add-contact-btn" disabled style={{ opacity: 0.6, cursor: 'not-allowed', background: 'var(--text-secondary)' }}>
-                          Added
-                        </button>
-                      ) : (
-                        <button className="add-contact-btn" onClick={(e) => handleAddGlobalUser(e, u._id)}>
-                          Add
-                        </button>
-                      )}
-                    </div>
-                  )})}
-                </div>
-              ) : (
-                <p style={{ color: 'var(--text-secondary)' }}>No new users found.</p>
-              )}
-
-              <h3 style={{ color: 'var(--text-primary)', fontSize: '18px', marginBottom: '10px', marginTop: '20px' }}>Global Group Results</h3>
-              {isGlobalSearching ? (
-                <p style={{ color: 'var(--text-secondary)' }}>Searching...</p>
-              ) : globalGroupResults.length > 0 ? (
-                <div className="user-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '10px' }}>
-                  {globalGroupResults.map(g => (
-                    <div key={g._id} className="user-item contact-card" style={{ cursor: 'default' }}>
-                      <div className="avatar default-avatar">G</div>
-                      <div className="user-info">
-                        <div className="user-name" style={{ color: 'var(--text-primary)', fontWeight: '500' }}>{g.chatName}</div>
-                        <div className="user-status" style={{ color: 'var(--text-secondary)' }}>{g.users.length} members</div>
-                      </div>
-                      <button className="add-contact-btn" onClick={(e) => handleJoinGroup(e, g)}>
-                        Join
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p style={{ color: 'var(--text-secondary)' }}>No new groups found.</p>
-              )}
-            </div>
-          )}
-
-          <div className="user-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '10px' }}>
-            {loading && <p style={{ padding: '10px', color: 'var(--text-secondary)' }}>Loading contacts...</p>}
-            {error && <p style={{color: 'red', padding: '10px'}}>{error}</p>}
-            {!loading && !error && (
-              <>
-                {filteredContacts.map(u => (
-                  <div key={u._id} className="user-item contact-card" onClick={() => handleContactClick(u)}>
-                    <div style={{ position: "relative" }}>
-                      {renderAvatar(u)}
-                      {onlineUsers.includes(u._id) && (
-                        <span
-                          style={{
-                            position: "absolute",
-                            bottom: "2px",
-                            right: "2px",
-                            width: "12px",
-                            height: "12px",
-                            backgroundColor: "#25D366",
-                            borderRadius: "50%",
-                            border: "2px solid white",
-                          }}
-                          title="Online"
-                        ></span>
-                      )}
-                    </div>
-                    <div className="user-info">
-                      <div className="user-name" style={{ color: 'var(--text-primary)', fontWeight: '500' }}>{u.username}</div>
-                      <div className="user-status" style={{ color: 'var(--text-secondary)' }}>{u.email}</div>
-                    </div>
-                    <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
-                      <button className="block-contact-btn" onClick={(e) => handleBlockContact(e, u._id)}>
-                        Block
-                      </button>
-                      <button className="remove-contact-btn" onClick={(e) => handleRemoveContact(e, u._id)} style={{ marginLeft: 0 }}>
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                ))}
-                {filteredContacts.length === 0 && contacts.length > 0 && <p style={{padding: '10px', color: 'var(--text-secondary)'}}>No contacts found for "{searchQuery}".</p>}
-                {contacts.length === 0 && <p style={{padding: '10px', color: 'var(--text-secondary)'}}>No contacts added. Use the search bar above to find and add users.</p>}
-              </>
-            )}
+          <div className="cz-segmented" role="tablist" aria-label="Directory tabs">
+            {[
+              { id: "contacts", label: `Contacts (${contacts.length})` },
+              { id: "directory", label: "Find people" },
+              { id: "blocked", label: `Blocked (${blocked.length})` },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                className={`cz-segmented-btn ${tab === item.id ? "active" : ""}`}
+                onClick={() => setTab(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="settings-section-box" style={{ width: '95%', maxWidth: '1000px', margin: '20px auto', paddingBottom: '20px' }}>
-          <h2 style={{ color: 'var(--text-primary)', marginBottom: '20px', fontSize: '24px' }}>Groups</h2>
-          <div className="user-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '10px' }}>
-            {loading && <p style={{ padding: '10px', color: 'var(--text-secondary)' }}>Loading groups...</p>}
-            {!loading && !error && (
-              <>
-                {filteredGroups.map(g => (
-                  <div key={g._id} className="user-item contact-card" onClick={() => handleGroupClick(g)}>
-                    <div className="avatar default-avatar">G</div>
-                    <div className="user-info">
-                      <div className="user-name" style={{ color: 'var(--text-primary)', fontWeight: '500' }}>{g.chatName}</div>
-                      <div className="user-status" style={{ color: 'var(--text-secondary)' }}>{g.users.length} members</div>
+        <div className="cz-input-wrap">
+          <span className="cz-input-icon-left">
+            <Search size={15} />
+          </span>
+          <input
+            type="search"
+            className="cz-input cz-input-has-icon-left"
+            placeholder={
+              tab === "directory"
+                ? "Search all users by name or email..."
+                : "Filter list by name or email..."
+            }
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search contacts"
+          />
+        </div>
+
+        <div className="cz-surface" style={{ overflow: "hidden" }}>
+          {loading ? (
+            <SkeletonRows count={5} height={56} />
+          ) : displayedList.length === 0 ? (
+            <EmptyState
+              icon={<UsersIcon size={20} />}
+              title={
+                tab === "contacts"
+                  ? "No saved contacts yet"
+                  : tab === "blocked"
+                  ? "No blocked accounts"
+                  : "No matching people"
+              }
+              description={
+                tab === "contacts"
+                  ? "Switch to Find people to search workspace members and add them to your contacts."
+                  : tab === "blocked"
+                  ? "Accounts you block cannot message you or start new direct conversations."
+                  : "Try another name or email address."
+              }
+              action={
+                tab === "contacts" && (
+                  <Button variant="primary" size="sm" onClick={() => setTab("directory")}>
+                    Find people
+                  </Button>
+                )
+              }
+            />
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {displayedList.map((person, idx) => {
+                const pid = String(person._id);
+                const isSaved = contactIds.has(pid);
+                const isBlocked = blockedIds.has(pid);
+                const isBusy = busyId === pid;
+
+                return (
+                  <div
+                    key={pid}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: 12,
+                      padding: "14px 18px",
+                      borderBottom: idx === displayedList.length - 1 ? "none" : "1px solid var(--border-subtle)",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                      <Avatar src={person.avatar} name={person.username} size={40} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: "var(--text-sm)", fontWeight: 600 }}>{person.username}</div>
+                        <div style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
+                          {person.email}
+                          {person.country ? ` · ${person.country}` : ""}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      {!isBlocked && (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          loading={isBusy}
+                          onClick={() => handleStartChat(pid)}
+                        >
+                          <MessageSquare size={14} /> Message
+                        </Button>
+                      )}
+
+                      {tab !== "blocked" && (
+                        isSaved ? (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={isBusy}
+                            onClick={() => handleRemoveContact(pid)}
+                          >
+                            <UserMinus size={14} /> Remove
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={isBusy}
+                            onClick={() => handleAddContact(pid)}
+                          >
+                            <UserPlus size={14} /> Add
+                          </Button>
+                        )
+                      )}
+
+                      <Button
+                        size="sm"
+                        variant={isBlocked ? "secondary" : "danger-outline"}
+                        disabled={isBusy}
+                        onClick={() => handleToggleBlock(pid, !isBlocked)}
+                      >
+                        {isBlocked ? (
+                          <>
+                            <ShieldCheck size={14} /> Unblock
+                          </>
+                        ) : (
+                          <>
+                            <Ban size={14} /> Block
+                          </>
+                        )}
+                      </Button>
                     </div>
                   </div>
-                ))}
-                 {filteredGroups.length === 0 && groups.length > 0 && <p style={{padding: '10px', color: 'var(--text-secondary)'}}>No groups found for "{searchQuery}".</p>}
-                 {groups.length === 0 && <p style={{padding: '10px', color: 'var(--text-secondary)'}}>You are not a member of any groups.</p>}
-              </>
-            )}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>

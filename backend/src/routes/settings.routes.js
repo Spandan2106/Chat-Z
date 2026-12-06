@@ -1,27 +1,24 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const auth = require('../middlewares/auth.middleware');
+const auth = require("../middlewares/auth.middleware");
 const {
   getSettings,
+  updateAppearance,
   updateNotifications,
   updatePrivacy,
   updateSecurity,
-  updateChatHistory
-} = require('../controllers/settings.controller');
+  updateChatHistory,
+  getStorageStats,
+  revokeAllSessions,
+} = require("../controllers/settings.controller");
 
-// Get user settings
-router.get('/', auth, getSettings);
-
-// Update notifications
-router.put('/notifications', auth, updateNotifications);
-
-// Update privacy
-router.put('/privacy', auth, updatePrivacy);
-
-// Update security
-router.put('/security', auth, updateSecurity);
-
-// Update chat history
-router.put('/chat-history', auth, updateChatHistory);
+router.get("/", auth, getSettings);
+router.get("/storage", auth, getStorageStats);
+router.put("/appearance", auth, updateAppearance);
+router.put("/notifications", auth, updateNotifications);
+router.put("/privacy", auth, updatePrivacy);
+router.put("/security", auth, updateSecurity);
+router.put("/chat-history", auth, updateChatHistory);
+router.post("/revoke-sessions", auth, revokeAllSessions);
 
 module.exports = router;

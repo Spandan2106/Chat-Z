@@ -1,0 +1,180 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+
+const {
+  getUserRole,
+  hashToken,
+  verifyPassword,
+  isCleanString,
+  isValidEmail,
+  isValidObjectId,
+  parseCookies,
+} = require("../src/utils/authHelpers");
+const getJwtSecret = require("../src/utils/jwtSecret");
+const { createRateLimiter } = require("../src/middlewares/rateLimit.middleware");
+const { createUploader } = require("../src/utils/upload");
+const { server, io } = require("../src/server");
+
+let baseUrl = "";
+
+test.before(async () => {
+  await new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      baseUrl = `http://127.0.0.1:${addr.port}`;
+      resolve();
+    });
+  });
+});
+
+test.after(async () => {
+  await new Promise((resolve) => server.close(() => resolve()));
+});
+
+test("authHelpers: password verification, token hashing, role derivation, and NoSQL input guards", async () => {
+  const hash = await bcrypt.hash("Str0ngPass!", 10);
+  assert.equal(await verifyPassword("Str0ngPass!", hash), true);
+  assert.equal(await verifyPassword("WrongPass!", hash), false);
+  assert.equal(await verifyPassword({ $ne: "" }, hash), false);
+
+  const rawToken = "sample-reset-token-123";
+  const digest = hashToken(rawToken);
+  assert.equal(digest.length, 64);
+  assert.notEqual(digest, rawToken);
+  assert.equal(hashToken(rawToken), digest);
+
+  assert.equal(getUserRole({ email: "customercare@gmail.com", isAdmin: false }), "support");
+  assert.equal(getUserRole({ email: "admin@gmail.com", isAdmin: true }), "admin");
+  assert.equal(getUserRole({ email: "member@example.com", isAdmin: false }), "user");
+
+  assert.equal(isValidEmail("alice@example.com"), true);
+  assert.equal(isValidEmail("not-an-email"), false);
+  assert.equal(isValidEmail({ $gt: "" }), false);
+
+  assert.equal(isCleanString("Hello world", 100), true);
+  assert.equal(isCleanString({ $ne: null }, 100), false);
+  assert.equal(isCleanString("x".repeat(101), 100), false);
+
+  assert.equal(isValidObjectId("507f1f77bcf86cd799439011"), true);
+  assert.equal(isValidObjectId("invalid-id"), false);
+
+  assert.deepEqual(parseCookies("a=1; chatz_token=abc%20123"), { a: "1", chatz_token: "abc 123" });
+});
+
+test("rateLimit middleware enforces threshold and emits Retry-After header", () => {
+  const limiter = createRateLimiter({ windowMs: 60_000, max: 2, message: "Slow down" });
+  const req = { ip: "198.51.100.10", headers: {} };
+  let nextCount = 0;
+  const makeRes = () => ({
+    statusCode: 200,
+    headers: {},
+    body: null,
+    setHeader(k, v) {
+      this.headers[k] = v;
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(payload) {
+      this.body = payload;
+      return this;
+    },
+  });
+
+  limiter(req, makeRes(), () => { nextCount += 1; });
+  limiter(req, makeRes(), () => { nextCount += 1; });
+  assert.equal(nextCount, 2);
+
+  const blockedRes = makeRes();
+  limiter(req, blockedRes, () => { nextCount += 1; });
+  assert.equal(nextCount, 2);
+  assert.equal(blockedRes.statusCode, 429);
+  assert.ok(Number(blockedRes.headers["Retry-After"]) >= 1);
+});
+
+test("upload filter blocks unsafe SVG/HTML/JS uploads and permits safe images", () => {
+  const imgUploader = createUploader({ imagesOnly: true, maxBytes: 1024 * 1024 });
+  const check = (originalname, mimetype) =>
+    new Promise((resolve) => {
+      imgUploader.fileFilter({}, { originalname, mimetype }, (err, ok) => {
+        resolve({ err, ok });
+      });
+    });
+
+  return Promise.all([
+    check("avatar.png", "image/png").then((r) => {
+      assert.equal(r.err, null);
+      assert.equal(r.ok, true);
+    }),
+    check("xss.svg", "image/svg+xml").then((r) => {
+      assert.ok(r.err instanceof Error);
+    }),
+    check("payload.html", "text/html").then((r) => {
+      assert.ok(r.err instanceof Error);
+    }),
+    check("script.js", "application/javascript").then((r) => {
+      assert.ok(r.err instanceof Error);
+    }),
+  ]);
+});
+
+test("HTTP API: health and providers respond 200; protected routes fail closed with 401", async () => {
+  const healthRes = await fetch(`${baseUrl}/api/health`);
+  assert.equal(healthRes.status, 200);
+  const healthBody = await healthRes.json();
+  assert.equal(healthBody.status, "ok");
+
+  const providersRes = await fetch(`${baseUrl}/api/auth/providers`);
+  assert.equal(providersRes.status, 200);
+  const providersBody = await providersRes.json();
+  assert.equal(typeof providersBody.googleEnabled, "boolean");
+
+  const protectedPaths = [
+    "/api/admin/overview",
+    "/api/admin/users",
+    "/api/users",
+    "/api/messages/chat",
+    "/api/settings",
+    "/api/auth/me",
+  ];
+
+  for (const p of protectedPaths) {
+    const res = await fetch(`${baseUrl}${p}`);
+    assert.equal(res.status, 401, `Expected 401 for unauthenticated GET ${p}, got ${res.status}`);
+  }
+});
+
+test("HTTP API: cookie-authenticated mutating request without CSRF header/origin is rejected with 403", async () => {
+  const signedToken = jwt.sign({ id: "507f1f77bcf86cd799439011", tv: 0 }, getJwtSecret(), { expiresIn: "5m" });
+  const res = await fetch(`${baseUrl}/api/settings/privacy`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: `chatz_token=${signedToken}`,
+      Origin: "https://evil.example",
+    },
+    body: JSON.stringify({ readReceipts: false }),
+  });
+  assert.equal(res.status, 403);
+});
+
+test("Socket.IO auth middleware rejects unauthenticated and forged-token handshakes", async () => {
+  const middlewares = io._nsps.get("/")._fns;
+  assert.ok(Array.isArray(middlewares) && middlewares.length > 0, "Expected Socket.IO auth middleware");
+
+  const runMiddleware = (handshake) =>
+    new Promise((resolve) => {
+      middlewares[0]({ handshake }, (err) => resolve(err || null));
+    });
+
+  const missingTokenErr = await runMiddleware({ auth: {}, headers: {} });
+  assert.ok(missingTokenErr instanceof Error);
+  assert.equal(missingTokenErr.message, "Authentication required");
+
+  const badTokenErr = await runMiddleware({ auth: { token: "invalid.jwt.token" }, headers: {} });
+  assert.ok(badTokenErr instanceof Error);
+  assert.equal(badTokenErr.message, "Invalid authentication token");
+});

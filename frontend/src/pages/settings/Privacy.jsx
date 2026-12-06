@@ -1,219 +1,230 @@
-import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { Check, ShieldCheck } from "lucide-react";
 import api from "../../api/axios";
-import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import { Avatar, Button, Switch, SkeletonRows } from "../../components/ui/Primitives";
+
+const DEFAULT_PRIVACY = {
+  profileVisibility: "public",
+  lastSeen: "everyone",
+  profilePhoto: "everyone",
+  onlineStatus: "everyone",
+  showOnlineStatus: true,
+  allowFriendRequests: true,
+  readReceipts: true,
+  disappearingMessages: false,
+  disappearingTime: 7,
+};
 
 export default function Privacy() {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const [settings, setSettings] = useState({
-    lastSeen: "everyone",
-    profilePhoto: "everyone",
-    readReceipts: true,
-    onlineStatus: "everyone",
-    disappearingMessages: false,
-    disappearingTime: 7 // days
-  });
+  const toast = useToast();
+  const [privacy, setPrivacy] = useState(DEFAULT_PRIVACY);
   const [blockedUsers, setBlockedUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [success, setSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetchSettings();
-  }, []);
-
-  const fetchSettings = async () => {
+  const loadData = useCallback(async () => {
+    setLoading(true);
     try {
-      setLoading(true);
-      // Try to fetch from API
-      const res = await api.get(`/users/${user._id}/privacy-settings`).catch(() => null);
-      if (res?.data) {
-        setSettings(res.data);
-      } else {
-        const saved = localStorage.getItem("privacySettings");
-        if (saved) setSettings(JSON.parse(saved));
+      const [settingsRes, blockedRes] = await Promise.all([
+        api.get("/settings"),
+        api.get("/users/blocked"),
+      ]);
+      if (settingsRes.data?.privacy) {
+        setPrivacy({ ...DEFAULT_PRIVACY, ...settingsRes.data.privacy });
       }
-      
-      // Fetch blocked users
-      const blockedRes = await api.get("/users/blocked").catch(() => ({ data: [] }));
-      setBlockedUsers(blockedRes.data || []);
+      setBlockedUsers(Array.isArray(blockedRes.data) ? blockedRes.data : []);
     } catch (err) {
-      console.error("Error fetching settings:", err);
+      toast.error(err.response?.data?.message || "Failed to load privacy settings.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
-  const handleToggle = (key) => {
-    setSettings(prev => ({ ...prev, [key]: !prev[key] }));
-    setSuccess(false);
-  };
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadData]);
 
-  const handleChange = (key, value) => {
-    setSettings(prev => ({ ...prev, [key]: value }));
-    setSuccess(false);
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const { data } = await api.put("/settings/privacy", privacy);
+      if (data?.privacy) setPrivacy({ ...DEFAULT_PRIVACY, ...data.privacy });
+      toast.success("Privacy settings saved.");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to save privacy settings.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleUnblock = async (userId) => {
     try {
-      await api.put("/users/unblock", { userId }).catch(() => null);
-      setBlockedUsers(blockedUsers.filter(u => u._id !== userId));
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 2000);
-    } catch (error) {
-      console.error("Failed to unblock", error);
-    }
-  };
-
-  const handleSave = async () => {
-    try {
-      await api.put(`/users/${user._id}/privacy-settings`, settings).catch(() => null);
-      localStorage.setItem("privacySettings", JSON.stringify(settings));
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 3000);
+      await api.put("/users/unblock", { userId });
+      setBlockedUsers((prev) => prev.filter((u) => String(u._id) !== String(userId)));
+      toast.info("User unblocked.");
     } catch (err) {
-      console.error("Failed to save:", err);
+      toast.error(err.response?.data?.message || "Failed to unblock user.");
     }
   };
 
-  if (loading) {
-    return (
-      <div className="settings-page-container">
-        <div className="settings-back-btn" onClick={() => navigate("/settings")}>← Back</div>
-        <div>Loading...</div>
-      </div>
-    );
-  }
+  if (loading) return <SkeletonRows count={5} height={44} />;
 
   return (
-    <div className="settings-page-container">
-      <div className="settings-back-btn" onClick={() => navigate("/settings")}>← Back</div>
-      
-      <div className="settings-page-content">
-        <div className="settings-page-header">
-          <h1>🔒 Privacy Settings</h1>
-          <p>Control who can see your information</p>
+    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+      <div>
+        <h2 style={{ fontSize: "var(--text-lg)", fontWeight: 600 }}>Privacy &amp; Blocking</h2>
+        <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)", marginTop: 2 }}>
+          Decide who can see your profile details, presence status, and read receipts.
+        </p>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+        <div className="cz-field">
+          <label className="cz-label" htmlFor="priv-vis">Profile visibility</label>
+          <select
+            id="priv-vis"
+            className="cz-select"
+            value={privacy.profileVisibility}
+            onChange={(e) => setPrivacy((p) => ({ ...p, profileVisibility: e.target.value }))}
+          >
+            <option value="public">Everyone</option>
+            <option value="friends">Contacts only</option>
+            <option value="private">Private</option>
+          </select>
         </div>
 
-        <div className="settings-section-box">
-          <h3>Visibility</h3>
-          
-          <div className="settings-dropdown-item">
-            <label>Last Seen</label>
-            <select 
-              value={settings.lastSeen}
-              onChange={(e) => handleChange("lastSeen", e.target.value)}
-            >
-              <option value="everyone">Everyone</option>
-              <option value="contacts">My Contacts</option>
-              <option value="nobody">Nobody</option>
-            </select>
-          </div>
-
-          <div className="settings-dropdown-item">
-            <label>Profile Photo</label>
-            <select 
-              value={settings.profilePhoto}
-              onChange={(e) => handleChange("profilePhoto", e.target.value)}
-            >
-              <option value="everyone">Everyone</option>
-              <option value="contacts">My Contacts</option>
-              <option value="nobody">Nobody</option>
-            </select>
-          </div>
-
-          <div className="settings-dropdown-item">
-            <label>Online Status</label>
-            <select 
-              value={settings.onlineStatus}
-              onChange={(e) => handleChange("onlineStatus", e.target.value)}
-            >
-              <option value="everyone">Everyone</option>
-              <option value="contacts">My Contacts</option>
-              <option value="nobody">Nobody</option>
-            </select>
-          </div>
+        <div className="cz-field">
+          <label className="cz-label" htmlFor="priv-lastseen">Last seen</label>
+          <select
+            id="priv-lastseen"
+            className="cz-select"
+            value={privacy.lastSeen}
+            onChange={(e) => setPrivacy((p) => ({ ...p, lastSeen: e.target.value }))}
+          >
+            <option value="everyone">Everyone</option>
+            <option value="contacts">Contacts only</option>
+            <option value="nobody">Nobody</option>
+          </select>
         </div>
 
-        <div className="settings-section-box">
-          <h3>Messages</h3>
-          
-          <div className="settings-toggle-item">
-            <div className="toggle-info">
-              <label>Read Receipts</label>
-              <small>Let others know when you've read their messages</small>
-            </div>
-            <label className="toggle-switch">
-              <input 
-                type="checkbox" 
-                checked={settings.readReceipts}
-                onChange={() => handleToggle("readReceipts")}
-              />
-              <span className="toggle-slider"></span>
-            </label>
-          </div>
+        <div className="cz-field">
+          <label className="cz-label" htmlFor="priv-photo">Profile photo</label>
+          <select
+            id="priv-photo"
+            className="cz-select"
+            value={privacy.profilePhoto}
+            onChange={(e) => setPrivacy((p) => ({ ...p, profilePhoto: e.target.value }))}
+          >
+            <option value="everyone">Everyone</option>
+            <option value="contacts">Contacts only</option>
+            <option value="nobody">Nobody</option>
+          </select>
+        </div>
+      </div>
 
-          <div className="settings-toggle-item">
-            <div className="toggle-info">
-              <label>Disappearing Messages</label>
-              <small>Messages will auto-delete after set time</small>
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {[
+          { key: "showOnlineStatus", title: "Show online presence", desc: "Display a green status dot when you are active." },
+          { key: "readReceipts", title: "Read receipts", desc: "Let recipients see when you have read their messages." },
+          { key: "allowFriendRequests", title: "Allow contact requests", desc: "Permit other users to add you to their contacts." },
+          { key: "disappearingMessages", title: "Disappearing messages default", desc: "Apply an automatic message retention window to new threads." },
+        ].map((item) => (
+          <div
+            key={item.key}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 16,
+              paddingBottom: 14,
+              borderBottom: "1px solid var(--border-subtle)",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: "var(--text-sm)", fontWeight: 500 }}>{item.title}</div>
+              <div style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>{item.desc}</div>
             </div>
-            <label className="toggle-switch">
-              <input 
-                type="checkbox" 
-                checked={settings.disappearingMessages}
-                onChange={() => handleToggle("disappearingMessages")}
-              />
-              <span className="toggle-slider"></span>
-            </label>
+            <Switch
+              checked={privacy[item.key]}
+              onChange={(val) => setPrivacy((p) => ({ ...p, [item.key]: val }))}
+              label={item.title}
+            />
           </div>
+        ))}
 
-          {settings.disappearingMessages && (
-            <div className="settings-dropdown-item">
-              <label>Disappear After</label>
-              <select 
-                value={settings.disappearingTime}
-                onChange={(e) => handleChange("disappearingTime", parseInt(e.target.value))}
+        {privacy.disappearingMessages && (
+          <div className="cz-field" style={{ maxWidth: 240 }}>
+            <label className="cz-label" htmlFor="disappear-days">Retention duration</label>
+            <select
+              id="disappear-days"
+              className="cz-select"
+              value={privacy.disappearingTime}
+              onChange={(e) => setPrivacy((p) => ({ ...p, disappearingTime: Number(e.target.value) }))}
+            >
+              <option value={1}>24 hours</option>
+              <option value={7}>7 days</option>
+              <option value={30}>30 days</option>
+              <option value={90}>90 days</option>
+            </select>
+          </div>
+        )}
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <Button variant="primary" loading={saving} onClick={handleSave}>
+          <Check size={15} /> Save privacy settings
+        </Button>
+      </div>
+
+      <div className="cz-divider" />
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div>
+          <h3 style={{ fontSize: "var(--text-base)", fontWeight: 600 }}>
+            Blocked Accounts ({blockedUsers.length})
+          </h3>
+          <p style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", marginTop: 2 }}>
+            Blocked users cannot send you messages, start direct chats, or trigger typing events.
+          </p>
+        </div>
+
+        {blockedUsers.length === 0 ? (
+          <p style={{ fontSize: "var(--text-sm)", color: "var(--text-muted)" }}>
+            You have not blocked any users.
+          </p>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {blockedUsers.map((u) => (
+              <div
+                key={u._id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "10px 12px",
+                  borderRadius: "var(--radius-md)",
+                  border: "1px solid var(--border-default)",
+                  gap: 12,
+                }}
               >
-                <option value={1}>1 Day</option>
-                <option value={7}>7 Days</option>
-                <option value={30}>30 Days</option>
-                <option value={90}>90 Days</option>
-              </select>
-            </div>
-          )}
-        </div>
-
-        <div className="settings-section-box">
-          <h3>Blocked Contacts ({blockedUsers.length})</h3>
-          
-          {blockedUsers.length === 0 ? (
-            <p className="settings-info-text">No blocked contacts</p>
-          ) : (
-            <div className="blocked-users-list">
-              {blockedUsers.map(blockUser => (
-                <div key={blockUser._id} className="blocked-user-item">
-                  <div className="blocked-user-info">
-                    <div className="blocked-user-name">{blockUser.username}</div>
-                    <div className="blocked-user-email">{blockUser.email}</div>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <Avatar src={u.avatar} name={u.username} size={34} />
+                  <div>
+                    <div style={{ fontSize: "var(--text-sm)", fontWeight: 500 }}>{u.username}</div>
+                    <div style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>{u.email}</div>
                   </div>
-                  <button 
-                    className="unblock-btn"
-                    onClick={() => handleUnblock(blockUser._id)}
-                  >
-                    Unblock
-                  </button>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {success && <div className="settings-success">Settings updated successfully!</div>}
-
-        <button className="settings-save-btn" onClick={handleSave}>
-          💾 Save Settings
-        </button>
+                <Button size="sm" variant="secondary" onClick={() => handleUnblock(u._id)}>
+                  <ShieldCheck size={14} /> Unblock
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

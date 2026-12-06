@@ -1,96 +1,108 @@
-import { useState } from "react";
+import { Sun, Moon, Monitor, LogOut } from "lucide-react";
+import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import api from "../../api/axios";
+import { Button } from "../../components/ui/Primitives";
+import { useState } from "react";
 
 export default function DeviceLinking() {
-  const { user } = useAuth();
-  const [email, setEmail] = useState("");
-  const [mobile, setMobile] = useState("");
-  const [qrCode, setQrCode] = useState(null);
+  const { themeMode, setTheme } = useTheme();
+  const { user, logout } = useAuth();
+  const toast = useToast();
+  const [revoking, setRevoking] = useState(false);
 
-  const handleLinkEmail = async () => {
+  const handleRevoke = async () => {
+    setRevoking(true);
     try {
-      await api.post("/users/link-email", { email });
-      alert("Email linked successfully!");
+      await api.post("/settings/revoke-sessions");
+      toast.info("All active sessions have been signed out.");
+      await logout();
     } catch (err) {
-      console.error(err);
-      alert("Failed to link email");
+      toast.error(err.response?.data?.message || "Unable to revoke sessions.");
+    } finally {
+      setRevoking(false);
     }
   };
 
-  const handleLinkMobile = async () => {
-    try {
-      await api.post("/users/link-mobile", { mobile });
-      alert("Mobile linked successfully!");
-    } catch (err) {
-      console.error(err);
-      alert("Failed to link mobile");
-    }
-  };
-
-  const generateQRCode = () => {
-    // Generate QR code for device linking
-    setQrCode("https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=" + encodeURIComponent(`link-device:${user._id}`));
-  };
+  const themes = [
+    { id: "light", label: "Light", icon: Sun, desc: "Crisp cool slate surfaces for daytime workspaces." },
+    { id: "dark", label: "Dark", icon: Moon, desc: "Low-glare charcoal surfaces for low-light environments." },
+    { id: "system", label: "System", icon: Monitor, desc: "Automatically match your operating system appearance." },
+  ];
 
   return (
-    <div className="settings-page-container">
-      <div className="settings-page-content">
-        <div className="settings-page-header">
-          <h1>Device Linking</h1>
-          <p>Link your account to other devices and platforms</p>
-        </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+      <div>
+        <h2 style={{ fontSize: "var(--text-lg)", fontWeight: 600 }}>Appearance &amp; Sessions</h2>
+        <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)", marginTop: 2 }}>
+          Choose your preferred interface theme and manage your signed-in workspace session.
+        </p>
+      </div>
 
-        <div className="settings-section-box">
-          <h3>Email Linking</h3>
-          <div className="settings-toggle-item">
-            <div className="toggle-info">
-              <label>Link Email Address</label>
-              <small>Receive notifications and updates via email</small>
-            </div>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter email"
-              className="settings-input"
-            />
-            <button onClick={handleLinkEmail} className="settings-btn primary">Link Email</button>
-          </div>
-        </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+        {themes.map((item) => {
+          const Icon = item.icon;
+          const active = themeMode === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setTheme(item.id);
+                toast.success(`Theme set to ${item.label}.`);
+              }}
+              style={{
+                textAlign: "left",
+                padding: 16,
+                borderRadius: "var(--radius-md)",
+                border: `1px solid ${active ? "var(--accent)" : "var(--border-default)"}`,
+                backgroundColor: active ? "var(--accent-soft)" : "var(--bg-surface)",
+                cursor: "pointer",
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: "var(--text-sm)", color: active ? "var(--accent)" : "var(--text-primary)" }}>
+                <Icon size={16} />
+                {item.label}
+              </div>
+              <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)", lineHeight: 1.45 }}>
+                {item.desc}
+              </p>
+            </button>
+          );
+        })}
+      </div>
 
-        <div className="settings-section-box">
-          <h3>Mobile Linking</h3>
-          <div className="settings-toggle-item">
-            <div className="toggle-info">
-              <label>Link Mobile Number</label>
-              <small>Receive SMS notifications and secure your account</small>
-            </div>
-            <input
-              type="tel"
-              value={mobile}
-              onChange={(e) => setMobile(e.target.value)}
-              placeholder="Enter mobile number"
-              className="settings-input"
-            />
-            <button onClick={handleLinkMobile} className="settings-btn primary">Link Mobile</button>
-          </div>
-        </div>
+      <div className="cz-divider" />
 
-        <div className="settings-section-box">
-          <h3>QR Code Device Linking</h3>
-          <div className="settings-toggle-item">
-            <div className="toggle-info">
-              <label>Generate QR Code</label>
-              <small>Scan with another device to link your account</small>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <h3 style={{ fontSize: "var(--text-base)", fontWeight: 600 }}>Current Session</h3>
+        <div
+          style={{
+            padding: 16,
+            borderRadius: "var(--radius-md)",
+            border: "1px solid var(--border-default)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
+          <div>
+            <div style={{ fontSize: "var(--text-sm)", fontWeight: 600 }}>
+              Web Browser Session ({user?.email})
             </div>
-            <button onClick={generateQRCode} className="settings-btn primary">Generate QR</button>
+            <div style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", marginTop: 2 }}>
+              Authenticated with HttpOnly session cookie and live WebSocket transport.
+            </div>
           </div>
-          {qrCode && (
-            <div style={{ textAlign: "center", marginTop: "20px" }}>
-              <img src={qrCode} alt="QR Code" />
-            </div>
-          )}
+          <Button variant="danger-outline" size="sm" loading={revoking} onClick={handleRevoke}>
+            <LogOut size={14} /> Revoke all sessions
+          </Button>
         </div>
       </div>
     </div>

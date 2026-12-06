@@ -15,5 +15,8 @@
   },
   "overrides": {
     "vite": "npm:rolldown-vite@7.2.5"
+  },
+  "dependencies": {
+    "lucide-react": "^1.88.0"
   }
 }

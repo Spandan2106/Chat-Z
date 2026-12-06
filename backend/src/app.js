@@ -4,12 +4,29 @@ const path = require("path");
 const helmet = require("helmet");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const { apiRateLimiter } = require("./middlewares/rateLimit.middleware");
 
 const app = express();
+app.set("trust proxy", 1);
+
+const allowedOrigins = [
+  "http://localhost:3000",
+  "http://localhost:5173",
+  process.env.FRONTEND_URL ? process.env.FRONTEND_URL.replace(/\/$/, "") : null,
+].filter(Boolean);
 
 const corsOptions = {
-  origin: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    if (
+      allowedOrigins.includes(origin) ||
+      /^https:\/\/[a-z0-9-]+\.[a-z0-9.-]+\.run\.app$/i.test(origin)
+    ) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   credentials: true,
 };
 
@@ -22,27 +39,16 @@ app.use(
     crossOriginResourcePolicy: false,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
+app.use("/api", apiRateLimiter);
 
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
     message: "API is running successfully",
     dbConnected: mongoose.connection.readyState === 1,
+    uptimeSeconds: Math.floor(process.uptime()),
   });
-});
-
-app.use("/api", (req, res, next) => {
-  if (mongoose.connection.readyState !== 1) {
-    if (req.method === "GET") {
-      return res.json(req.path.endsWith("s") || req.path.endsWith("s/") ? [] : {});
-    }
-    return res.status(503).json({
-      message: "Database is offline in this environment. Provision AI Studio Cloud SQL or Firebase to enable persistence.",
-      error: "Service temporarily unavailable (database offline)",
-    });
-  }
-  next();
 });
 
 app.use("/api/auth", require("./routes/auth.routes"));
@@ -51,8 +57,9 @@ app.use("/api/chats", require("./routes/chat.routes"));
 app.use("/api/messages", require("./routes/message.routes"));
 app.use("/api/status", require("./routes/status.routes"));
 app.use("/api/settings", require("./routes/settings.routes"));
+app.use("/api/admin", require("./routes/admin.routes"));
 
-// Serve static files from uploads directories
+// Serve static files from uploads directories safely
 const uploadsDir = path.join(__dirname, "..", "uploads");
 fs.mkdirSync(uploadsDir, { recursive: true });
 app.use("/uploads", express.static(uploadsDir));
@@ -76,8 +83,11 @@ if (fs.existsSync(frontendDistPath)) {
   });
 }
 
-// Graceful route-level fallback when MongoDB is offline
+// Graceful route-level fallback & Multer/Mongoose error handling
 app.use((err, req, res, next) => {
+  if (err && (err.name === "MulterError" || err.message?.includes("File type") || err.message?.includes("Unsupported file"))) {
+    return res.status(400).json({ message: err.message, error: err.message });
+  }
   if (
     err &&
     (err.name === "MongooseError" ||

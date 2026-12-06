@@ -1,35 +1,61 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { Avatar, Button } from "../components/ui/Primitives";
 
-const teamMembers = [
-  { name: "Spandan Das", role: "Founder & CEO", image: "https://via.placeholder.com/150", bio: "Visionary leader passionate about connecting the world." },
-  { name: "Jane Doe", role: "CTO", image: "https://via.placeholder.com/150", bio: "Tech enthusiast ensuring our platform is secure and scalable." },
-  { name: "John Smith", role: "Head of Design", image: "https://via.placeholder.com/150", bio: "Creative mind behind the intuitive user experience." },
-  { name: "Alice Johnson", role: "Lead Developer", image: "https://via.placeholder.com/150", bio: "Coding wizard turning ideas into reality." },
-  { name: "Michael Brown", role: "Product Manager", image: "https://via.placeholder.com/150", bio: "Bridging the gap between user needs and technical feasibility." },
-  { name: "Sarah Lee", role: "Marketing Lead", image: "https://via.placeholder.com/150", bio: "Spreading the word and building our global community." },
+const TEAM_ROLES = [
+  {
+    name: "Platform Engineering",
+    role: "Real-Time Architecture & APIs",
+    summary: "Maintains the Express REST API, MongoDB data layer, and authenticated Socket.IO messaging transport.",
+  },
+  {
+    name: "Product & Design Systems",
+    role: "Interface Architecture",
+    summary: "Designs consistent light and dark theme tokens, accessible controls, and responsive messaging layouts.",
+  },
+  {
+    name: "Trust & Operations",
+    role: "Security & Customer Support",
+    summary: "Operates moderation review workflows, account security controls, and the live customer support desk.",
+  },
 ];
 
 export default function Team() {
-  const navigate = useNavigate();
+  const { user } = useAuth();
 
   return (
-    <div className="app-container" style={{ flexDirection: 'column', height: '100vh', overflowY: 'auto' }}>
-      <div className="app-header">
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", color: "var(--text-primary)", fontWeight: "bold", fontSize: "20px" }}>
-           <span className="dynamic-logo-text">Chat_Z Team</span>
+    <div className="cz-scroll-page">
+      <div className="cz-container" style={{ maxWidth: 880, display: "flex", flexDirection: "column", gap: 24 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+          <div>
+            <h1 style={{ fontSize: "var(--text-2xl)", fontWeight: 700 }}>Chat_Z Team</h1>
+            <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)", marginTop: 6 }}>
+              The engineering, design, and operations groups behind the Chat_Z platform.
+            </p>
+          </div>
+          {!user && (
+            <Link to="/" style={{ textDecoration: "none" }}>
+              <Button variant="secondary">
+                <ArrowLeft size={15} /> Back to sign in
+              </Button>
+            </Link>
+          )}
         </div>
-      </div>
-      <div style={{ padding: '40px', maxWidth: '1200px', margin: '60px auto 0 auto', width: '90%' }}>
-        <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: 'var(--primary-green)', cursor: 'pointer', marginBottom: '20px', fontSize: '16px' }}>← Back</button>
-        <h1 style={{ textAlign: 'center', marginBottom: '40px', color: 'var(--text-primary)' }}>Meet Our Team</h1>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '30px' }}>
-          {teamMembers.map((member, index) => (
-            <div key={index} style={{ background: 'var(--sidebar-bg)', borderRadius: '15px', padding: '20px', textAlign: 'center', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', transition: 'transform 0.3s', cursor: 'default' }} onMouseOver={e => e.currentTarget.style.transform = 'translateY(-10px)'} onMouseOut={e => e.currentTarget.style.transform = 'translateY(0)'}>
-              <img src={member.image} alt={member.name} style={{ width: '120px', height: '120px', borderRadius: '50%', objectFit: 'cover', marginBottom: '15px', border: '3px solid var(--primary-green)' }} />
-              <h3 style={{ color: 'var(--text-primary)', marginBottom: '5px' }}>{member.name}</h3>
-              <p style={{ color: 'var(--primary-green)', fontWeight: 'bold', marginBottom: '10px' }}>{member.role}</p>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>{member.bio}</p>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+          {TEAM_ROLES.map((member) => (
+            <div key={member.name} className="cz-surface" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+              <Avatar name={member.name} size={46} />
+              <div>
+                <h2 style={{ fontSize: "var(--text-base)", fontWeight: 600 }}>{member.name}</h2>
+                <div style={{ fontSize: "var(--text-xs)", color: "var(--accent)", fontWeight: 500, marginTop: 2 }}>
+                  {member.role}
+                </div>
+              </div>
+              <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)", lineHeight: 1.55 }}>
+                {member.summary}
+              </p>
             </div>
           ))}
         </div>

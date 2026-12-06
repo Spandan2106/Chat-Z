@@ -1,77 +1,53 @@
+const Chat = require("../models/Chat.model");
+const { isValidObjectId } = require("../utils/authHelpers");
+const { isBlockedBetween } = require("../utils/blocking");
+
 module.exports = (io, socket) => {
-  // Typing indicator
-  socket.on("typing", (data) => {
-    try {
-      const { chatId } = data;
-      const user = socket.handshake.auth?.user;
-      
-      if (!user || !user._id || !chatId) {
-        console.error("Invalid typing data:", { user, chatId });
-        return;
+  const user = socket.user;
+  if (!user || !user._id) return;
+
+  async function canEmitTyping(chatId) {
+    if (!isValidObjectId(String(chatId || ""))) return false;
+    const chat = await Chat.findById(chatId).select("_id users isGroupChat isSupportChat").lean();
+    if (!chat) return false;
+    const isMember = (chat.users || []).some((u) => String(u) === user._id);
+    const isStaffSupport = chat.isSupportChat && (user.role === "support" || user.role === "admin");
+    if (!isMember && !isStaffSupport) return false;
+
+    if (!chat.isGroupChat && !chat.isSupportChat) {
+      const other = (chat.users || []).find((u) => String(u) !== user._id);
+      if (other) {
+        const blockState = await isBlockedBetween(user._id, other);
+        if (blockState.eitherBlocked) return false;
       }
-      
-      console.log(`User ${user.username} typing in chat ${chatId}`);
-      
-      // Broadcast to all users in the chat room (excluding sender)
-      socket.to(chatId).emit("user-typing", {
+    }
+    return true;
+  }
+
+  socket.on("typing", async (data) => {
+    const chatId = data?.chatId;
+    try {
+      if (!(await canEmitTyping(chatId))) return;
+      socket.to(String(chatId)).emit("user-typing", {
         username: user.username,
         userId: user._id,
-        chatId: chatId
+        chatId: String(chatId),
       });
-    } catch (error) {
-      console.error("Error in typing event:", error);
+    } catch {
+      // ignore
     }
   });
 
-  // Stop typing indicator
-  socket.on("stop-typing", (data) => {
+  socket.on("stop-typing", async (data) => {
+    const chatId = data?.chatId;
     try {
-      const { chatId } = data;
-      const user = socket.handshake.auth?.user;
-      
-      if (!user || !user._id || !chatId) {
-        console.error("Invalid stop-typing data:", { user, chatId });
-        return;
-      }
-      
-      console.log(`User ${user.username} stopped typing in chat ${chatId}`);
-      
-      // Broadcast to all users in the chat room
-      socket.to(chatId).emit("stop-typing", {
+      if (!(await canEmitTyping(chatId))) return;
+      socket.to(String(chatId)).emit("stop-typing", {
         userId: user._id,
-        chatId: chatId
+        chatId: String(chatId),
       });
-    } catch (error) {
-      console.error("Error in stop-typing event:", error);
-    }
-  });
-
-  // User online status
-  socket.on("user-online", (userData) => {
-    if (userData && userData._id) {
-      console.log("User online:", userData._id);
-      io.emit("user-online", {
-        userId: userData._id,
-        username: userData.username
-      });
-    }
-  });
-
-  // User offline status
-  socket.on("user-offline", (userData) => {
-    if (userData && userData._id) {
-      console.log("User offline:", userData._id);
-      io.emit("user-offline", { userId: userData._id });
-    }
-  });
-
-  // Handle disconnect event
-  socket.on("disconnect", () => {
-    const user = socket.handshake.auth?.user;
-    if (user && user._id) {
-      console.log("User disconnected:", user._id);
-      io.emit("user-offline", { userId: user._id });
+    } catch {
+      // ignore
     }
   });
 };
-

@@ -1,116 +1,143 @@
-import { useLayoutEffect } from "react";
-import { Routes, Route, Navigate, Outlet } from "react-router-dom";
-import api from "./api/axios";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { Loader2 } from "lucide-react";
+import { useAuth } from "./context/AuthContext";
+import AppShell from "./components/AppShell";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
-import Users from "./pages/Users.jsx";
-import Profile from "./pages/Profile.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
+import VerifyEmail from "./pages/VerifyEmail.jsx";
+import Users from "./pages/Users.jsx";
+import Contacts from "./pages/Contacts.jsx";
+import Support from "./pages/Support.jsx";
+import Profile from "./pages/Profile.jsx";
 import Admin from "./pages/Admin.jsx";
 import Settings from "./pages/Settings.jsx";
-import Notifications from "/src/pages/settings/Notifications.jsx";
-import Privacy from "/src/pages/settings/Privacy.jsx";
-import Security from "/src/pages/settings/Security.jsx";
-import ChatHistory from "/src/pages/settings/ChatHistory.jsx";
-import { useAuth } from "./context/AuthContext";
-import DeviceLinking from "/src/pages/settings/DeviceLinking.jsx";
-import Header from "./components/Header.jsx";
-import Footer from "./components/Footer.jsx";
+import Notifications from "./pages/settings/Notifications.jsx";
+import Privacy from "./pages/settings/Privacy.jsx";
+import Security from "./pages/settings/Security.jsx";
+import ChatHistory from "./pages/settings/ChatHistory.jsx";
+import DeviceLinking from "./pages/settings/DeviceLinking.jsx";
 import About from "./pages/About.jsx";
 import Team from "./pages/Team.jsx";
-import VirtualKeyboard from "./components/VirtualKeyboard.jsx";
 
-// Protected Route Wrapper
-const ProtectedRoute = ({ children, user, isAdmin = false }) => {
+function getUserRole(user) {
+  if (!user) return null;
+  if (user.role) return user.role;
+  if (user.email === "customercare@gmail.com") return "support";
+  if (user.isAdmin) return "admin";
+  return "user";
+}
+
+function getDefaultRoute(user) {
+  const role = getUserRole(user);
+  if (role === "admin") return "/admin";
+  if (role === "support") return "/support";
+  return "/users";
+}
+
+const ProtectedRoute = ({ children, user, allowedRoles = null }) => {
   if (!user) return <Navigate to="/" replace />;
-  if (isAdmin && !user.isAdmin) return <Navigate to="/" replace />;
-  return children;
+  if (allowedRoles && !allowedRoles.includes(getUserRole(user))) {
+    return <Navigate to={getDefaultRoute(user)} replace />;
+  }
+  return <AppShell>{children}</AppShell>;
 };
 
 export default function App() {
   const { user, loading } = useAuth();
 
-  // Use useLayoutEffect to ensure headers are set before child components mount/fetch data
-  useLayoutEffect(() => {
-    if (user && user.token) {
-      api.defaults.headers.common["Authorization"] = `Bearer ${user.token}`;
-    }
-  }, [user]);
-
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-        <div className="loading-spinner" style={{ borderTopColor: '#00a884', borderRightColor: '#00a884' }}></div>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "center",
+          height: "100vh",
+          gap: 12,
+          backgroundColor: "var(--bg-canvas)",
+          color: "var(--text-secondary)",
+        }}
+      >
+        <Loader2 size={24} className="cz-spin" color="var(--accent)" />
+        <span style={{ fontSize: "var(--text-sm)" }}>Loading workspace...</span>
       </div>
     );
   }
 
   return (
-    <>
-    {user && <Header />}
     <Routes>
-      {/* Public Routes */}
-      <Route 
-        path="/" 
-        element={user ? (user.isAdmin ? <Navigate to="/admin" replace /> : <Navigate to="/users" replace />) : <Login />} 
-      />
-      <Route 
-        path="/register" 
-        element={user ? <Navigate to="/users" replace /> : <Register />} 
-      />
-      <Route 
-        path="/forgot-password" 
-        element={user ? <Navigate to="/users" replace /> : <ForgotPassword />} 
-      />
-      <Route path="/about" element={<About />} />
-      <Route path="/team" element={<Team />} />
+      {/* Public Authentication Routes */}
+      <Route path="/" element={user ? <Navigate to={getDefaultRoute(user)} replace /> : <Login />} />
+      <Route path="/register" element={user ? <Navigate to={getDefaultRoute(user)} replace /> : <Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
 
-      {/* Protected Routes */}
-      <Route 
-        path="/users" 
+      {/* Informational Routes */}
+      <Route path="/about" element={user ? <AppShell><About /></AppShell> : <About />} />
+      <Route path="/team" element={user ? <AppShell><Team /></AppShell> : <Team />} />
+
+      {/* Protected Workspace Routes */}
+      <Route
+        path="/users"
         element={
           <ProtectedRoute user={user}>
             <Users />
           </ProtectedRoute>
-        } 
+        }
       />
-      <Route 
-        path="/profile" 
+      <Route
+        path="/contacts"
+        element={
+          <ProtectedRoute user={user}>
+            <Contacts />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/support"
+        element={
+          <ProtectedRoute user={user}>
+            <Support />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
         element={
           <ProtectedRoute user={user}>
             <Profile />
           </ProtectedRoute>
-        } 
+        }
       />
-      <Route 
-        path="/profile/:userId" 
+      <Route
+        path="/profile/:userId"
         element={
           <ProtectedRoute user={user}>
             <Profile />
           </ProtectedRoute>
-        } 
+        }
       />
-      <Route 
-        path="/admin" 
+      <Route
+        path="/admin"
         element={
-          <ProtectedRoute user={user} isAdmin={true}>
+          <ProtectedRoute user={user} allowedRoles={["admin"]}>
             <Admin />
           </ProtectedRoute>
-        } 
+        }
       />
-      <Route 
-        path="/settings" 
+      <Route
+        path="/settings"
         element={
-          <ProtectedRoute user={user}><Settings /></ProtectedRoute>
+          <ProtectedRoute user={user}>
+            <Settings />
+          </ProtectedRoute>
         }
       >
-        <Route index element={
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-secondary)' }}>
-            <span style={{ fontSize: '48px', marginBottom: '20px' }}>⚙️</span>
-            <h2>Settings</h2>
-            <p>Select a category from the menu to configure your preferences.</p>
-          </div>
-        } />
+        <Route index element={<Navigate to="/settings/notifications" replace />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="privacy" element={<Privacy />} />
         <Route path="security" element={<Security />} />
@@ -118,11 +145,7 @@ export default function App() {
         <Route path="device-linking" element={<DeviceLinking />} />
       </Route>
 
-      {/* Catch All - Redirect to home */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to={user ? getDefaultRoute(user) : "/"} replace />} />
     </Routes>
-    {user && <Footer />}
-    <VirtualKeyboard />
-    </>
   );
 }

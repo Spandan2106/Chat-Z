@@ -1,134 +1,172 @@
 const Message = require("../models/Message.model");
 const Chat = require("../models/Chat.model");
+const User = require("../models/User.model");
+const { isValidObjectId, isCleanString } = require("../utils/authHelpers");
+const { isBlockedBetween } = require("../utils/blocking");
+
+async function canAccessChat(chat, socketUser) {
+  if (!chat || !socketUser) return false;
+  const uid = String(socketUser._id);
+  const isMember = (chat.users || []).some((u) => String(u._id || u) === uid);
+  if (isMember) return true;
+  if (chat.isSupportChat && (socketUser.role === "support" || socketUser.role === "admin")) {
+    return true;
+  }
+  return false;
+}
 
 module.exports = (io, socket) => {
-  // User setup with socket mapping
-  socket.on("setup", (userData) => {
-    socket.join(userData._id);
-    console.log(`User ${userData._id} connected with socket ${socket.id}`);
+  const userId = socket.user?._id;
+  if (!userId) return;
+
+  socket.on("setup", (_ignoredClientData, ack) => {
+    socket.join(userId);
     socket.emit("connected");
+    if (typeof ack === "function") ack({ ok: true, userId });
   });
 
-  // Join specific chat room
-  socket.on("join-chat", (room) => {
-    socket.join(room);
-    console.log(`User ${socket.id} joined chat room: ${room}`);
-  });
-
-  // Handle new message
-  socket.on("send-message", async (data) => {
+  // Verify room membership before joining a chat room
+  socket.on("join-chat", async (room, ack) => {
+    const chatId = typeof room === "object" ? room?.chatId : room;
+    if (!isValidObjectId(String(chatId || ""))) {
+      if (typeof ack === "function") ack({ ok: false, error: "Invalid chat ID" });
+      return;
+    }
     try {
-      // If the client already created the message via REST and sent the created message
-      // (contains an _id), just broadcast it and update chat metadata.
-      if (data && data._id) {
-        const message = data;
-        const chatId = message.chatId && (typeof message.chatId === 'object' ? message.chatId._id : message.chatId);
-        console.log("Broadcasting existing message to room:", chatId);
+      const chat = await Chat.findById(chatId).select("_id users isSupportChat").lean();
+      if (!(await canAccessChat(chat, socket.user))) {
+        if (typeof ack === "function") ack({ ok: false, error: "Not authorized for this room" });
+        return;
+      }
+      socket.join(String(chatId));
+      if (typeof ack === "function") ack({ ok: true, chatId: String(chatId) });
+    } catch {
+      if (typeof ack === "function") ack({ ok: false, error: "Failed to join room" });
+    }
+  });
 
-        // Emit to all users in that chat room (including sender for confirmation)
-        io.to(chatId).emit("message received", message);
+  socket.on("leave-chat", (room) => {
+    if (typeof room === "string" && isValidObjectId(room)) {
+      socket.leave(room);
+    }
+  });
 
-        // Update chat's latest message pointer
-        try {
-          await Chat.findByIdAndUpdate(chatId, {
-            latestMessage: message._id,
-            updatedAt: new Date()
-          });
-        } catch (err) {
-          console.warn("Failed to update chat after existing message:", err.message);
-        }
-
-        // Notify chat members to update their chat list
-        try {
-          const chat = await Chat.findById(chatId).populate("users", "_id");
-          if (chat && chat.users) {
-            chat.users.forEach(user => {
-              io.to(user._id.toString()).emit("chat-updated", {
-                chatId: chatId,
-                latestMessage: message,
-                updatedAt: new Date()
-              });
-            });
-          }
-        } catch (err) {
-          console.warn("Failed to notify users about chat update:", err.message);
-        }
-
+  // Support both REST-originated notifications (ignored for duplicate broadcast since REST emits)
+  // and direct socket-originated messages with full authorization & blocking enforcement
+  socket.on("send-message", async (data, ack) => {
+    try {
+      if (!data) {
+        if (typeof ack === "function") ack({ ok: false, error: "Empty payload" });
         return;
       }
 
-      // Otherwise, create a new message record (socket-originated)
-      const { content, chatId, sender, replyTo } = data;
+      // If client passes an already-persisted message created by REST POST /api/messages,
+      // do not double-broadcast because REST controller already broadcast it authoritatively.
+      if (data._id) {
+        if (typeof ack === "function") ack({ ok: true, deduplicated: true });
+        return;
+      }
 
-      console.log("Received socket message to create:", { content, chatId, senderId: sender && sender._id });
+      const { content, chatId, replyTo } = data;
+      if (!isValidObjectId(String(chatId || "")) || !isCleanString(content, 5000) || !content.trim()) {
+        if (typeof ack === "function") ack({ ok: false, error: "Invalid chatId or message content" });
+        return;
+      }
 
-      // Create message in database
+      const chat = await Chat.findById(chatId).populate("users", "_id username email role isAdmin");
+      if (!(await canAccessChat(chat, socket.user))) {
+        const err = "Not authorized to send messages in this conversation";
+        socket.emit("error", { message: err });
+        if (typeof ack === "function") ack({ ok: false, error: err });
+        return;
+      }
+
+      // Enforce mutual blocking for direct chats
+      if (!chat.isGroupChat && !chat.isSupportChat) {
+        const recipient = (chat.users || []).find((u) => String(u._id) !== userId);
+        if (recipient) {
+          const blockState = await isBlockedBetween(userId, recipient._id);
+          if (blockState.eitherBlocked) {
+            const err = blockState.blockedByA
+              ? "You have blocked this user."
+              : "You cannot message this user.";
+            socket.emit("error", { message: err });
+            if (typeof ack === "function") ack({ ok: false, error: err });
+            return;
+          }
+        }
+      }
+
+      // Create authoritative message with verified socket.user._id
       let message = await Message.create({
-        sender: sender._id,
-        content,
+        sender: userId,
+        content: content.trim(),
         chatId,
-        replyTo: replyTo || null,
-        status: "sent",
-        createdAt: new Date()
+        replyTo: isValidObjectId(String(replyTo || "")) ? replyTo : undefined,
+        status: "delivered",
+        readBy: [userId],
       });
 
-      console.log("Message created:", message._id);
-
-      // Populate message with sender details
-      await message.populate("sender", "username avatar email");
-      await message.populate("chatId");
-
-      // Update chat's latest message
-      await Chat.findByIdAndUpdate(chatId, {
-        latestMessage: message._id,
-        updatedAt: new Date()
+      message = await message.populate("sender", "username avatar email role isAdmin");
+      message = await message.populate("chatId");
+      if (message.replyTo) {
+        message = await message.populate({
+          path: "replyTo",
+          populate: { path: "sender", select: "username avatar" },
+        });
+      }
+      message = await User.populate(message, {
+        path: "chatId.users",
+        select: "username avatar email role isAdmin",
       });
 
-      console.log("Broadcasting newly created message to room:", chatId);
+      await Chat.findByIdAndUpdate(chatId, { latestMessage: message._id });
 
-      // Emit to all users in that chat room (including sender for confirmation)
-      io.to(chatId).emit("message received", message);
+      const chatIdStr = String(chatId);
+      io.to(chatIdStr).emit("message received", message);
 
-      // Mark as delivered
-      await Message.findByIdAndUpdate(message._id, { status: "delivered" });
+      (chat.users || []).forEach((u) => {
+        const uid = String(u._id);
+        io.to(uid).emit("message received", message);
+        io.to(uid).emit("chat-updated", {
+          chatId: chatIdStr,
+          latestMessage: message,
+          updatedAt: new Date(),
+        });
+      });
 
-      // Notify all users in the chat to update their chat list (new message indicator)
-      const chat = await Chat.findById(chatId).populate("users", "_id");
-      if (chat && chat.users) {
-        chat.users.forEach(user => {
-          io.to(user._id.toString()).emit("chat-updated", {
-            chatId: chatId,
-            latestMessage: message,
-            updatedAt: new Date()
-          });
+      if (chat.isSupportChat) {
+        io.to("support-agents").emit("message received", message);
+        io.to("support-agents").emit("support:conversation-updated", {
+          chatId: chatIdStr,
+          latestMessage: message,
+          updatedAt: new Date(),
         });
       }
 
+      if (typeof ack === "function") ack({ ok: true, message });
     } catch (error) {
-      console.error("Error sending message:", error);
-      socket.emit("error", { message: "Failed to send message", error: error.message });
+      socket.emit("error", { message: "Failed to send message" });
+      if (typeof ack === "function") ack({ ok: false, error: "Failed to send message" });
     }
   });
 
-  // Mark message as seen
+  // Mark messages seen (authorized members only)
   socket.on("seen-message", async ({ messageId, chatId }) => {
+    if (!isValidObjectId(String(chatId || ""))) return;
     try {
-      const message = await Message.findByIdAndUpdate(
-        messageId,
-        { status: "seen" },
-        { new: true }
-      );
-      
-      // Emit to all users in the chat
-      io.to(chatId).emit("message-seen", { messageId });
-    } catch (error) {
-      console.error("Error marking message as seen:", error);
-    }
-  });
+      const chat = await Chat.findById(chatId).select("_id users isSupportChat").lean();
+      if (!(await canAccessChat(chat, socket.user))) return;
 
-  // Handle disconnect
-  socket.on("disconnect", () => {
-    console.log("User disconnected:", socket.id);
-    socket.broadcast.emit("user-offline", { userId: socket.handshake.auth?.user?._id });
+      if (isValidObjectId(String(messageId || ""))) {
+        await Message.findByIdAndUpdate(messageId, {
+          $set: { status: "seen" },
+          $addToSet: { readBy: userId },
+        });
+        io.to(String(chatId)).emit("message-seen", { messageId, chatId: String(chatId), readerId: userId });
+      }
+    } catch {
+      // non-fatal
+    }
   });
 };

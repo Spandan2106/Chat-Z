@@ -1,86 +1,57 @@
-import { useState, useEffect } from "react";
-import { useNavigate, Outlet, useLocation } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-import api from "../api/axios";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Bell, Lock, Shield, History, Sliders } from "lucide-react";
+
+const SETTINGS_ITEMS = [
+  { path: "/settings/notifications", label: "Notifications", icon: Bell },
+  { path: "/settings/privacy", label: "Privacy & Blocking", icon: Lock },
+  { path: "/settings/security", label: "Security & Password", icon: Shield },
+  { path: "/settings/chat-history", label: "Chat History & Storage", icon: History },
+  { path: "/settings/device-linking", label: "Appearance & Sessions", icon: Sliders },
+];
 
 export default function Settings() {
-  const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout } = useAuth();
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const handleDeleteAccount = async () => {
-    if (window.confirm("Are you sure you want to delete your account? This action cannot be undone.")) {
-      try {
-        await api.delete(`/users/account`);
-        logout();
-        navigate("/");
-      } catch (err) {
-        console.error(err);
-        alert("Failed to delete account");
-      }
-    }
-  };
+  const navigate = useNavigate();
 
   return (
-    <div className="settings-container" style={{ flexDirection: isMobile ? 'column' : 'row' }}>
-      <div className="settings-sidebar" style={{ width: isMobile ? '100%' : '250px', borderRight: isMobile ? 'none' : '1px solid var(--border-color)', borderBottom: isMobile ? '1px solid var(--border-color)' : 'none' }}>
-        <div className="settings-sidebar-title">Settings Menu</div>
-        <div className="settings-nav-item" onClick={() => navigate("/users")} style={{ fontWeight: "bold", color: "var(--primary-green)" }}>
-          <span>←</span> Back to Chat
+    <div className="cz-scroll-page">
+      <div className="cz-container" style={{ maxWidth: 1040, display: "flex", flexDirection: "column", gap: 20 }}>
+        <div>
+          <h1 style={{ fontSize: "var(--text-xl)", fontWeight: 600 }}>Settings</h1>
+          <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)", marginTop: 2 }}>
+            All preferences are saved to your account and synchronized across sessions.
+          </p>
         </div>
-        <div
-          className="settings-nav-item"
-          onClick={() => navigate("/settings/notifications")}
-          style={location.pathname.includes("notifications") ? { background: "var(--glass-bg)", borderLeft: "4px solid var(--primary-green)" } : {}}
-        >
-          <span>🔔</span> Notifications
-        </div>
-        <div
-          className="settings-nav-item"
-          onClick={() => navigate("/settings/privacy")}
-          style={location.pathname.includes("privacy") ? { background: "var(--glass-bg)", borderLeft: "4px solid var(--primary-green)" } : {}}
-        >
-          <span>🔒</span> Privacy
-        </div>
-        <div
-          className="settings-nav-item"
-          onClick={() => navigate("/settings/security")}
-          style={location.pathname.includes("security") ? { background: "var(--glass-bg)", borderLeft: "4px solid var(--primary-green)" } : {}}
-        >
-          <span>🔐</span> Security
-        </div>
-        <div
-          className="settings-nav-item"
-          onClick={() => navigate("/settings/chat-history")}
-          style={location.pathname.includes("chat-history") ? { background: "var(--glass-bg)", borderLeft: "4px solid var(--primary-green)" } : {}}
-        >
-          <span>📁</span> Chat History
-        </div>
-        <div
-          className="settings-nav-item"
-          onClick={() => navigate("/settings/device-linking")}
-          style={location.pathname.includes("device-linking") ? { background: "var(--glass-bg)", borderLeft: "4px solid var(--primary-green)" } : {}}
-        >
-          <span>📱</span> Device Linking
-        </div>
-        <div
-          className="settings-nav-item"
-          onClick={handleDeleteAccount}
-          style={{ color: "#e74c3c" }}
-        >
-          <span>🗑️</span> Delete Account
-        </div>
-      </div>
 
-      <div className="settings-content">
-        <Outlet />
+        <div className="cz-settings-layout">
+          <nav className="cz-surface" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 2 }} aria-label="Settings sections">
+            {SETTINGS_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = location.pathname === item.path;
+              return (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={() => navigate(item.path)}
+                  className="cz-dropdown-item"
+                  style={{
+                    backgroundColor: active ? "var(--bg-active)" : "transparent",
+                    color: active ? "var(--accent)" : "var(--text-primary)",
+                    fontWeight: active ? 600 : 500,
+                    padding: "10px 12px",
+                  }}
+                >
+                  <Icon size={16} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <main className="cz-surface" style={{ padding: 24, minWidth: 0 }}>
+            <Outlet />
+          </main>
+        </div>
       </div>
     </div>
   );

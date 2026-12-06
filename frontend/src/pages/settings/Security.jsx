@@ -1,260 +1,238 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
+import { Check, LogOut } from "lucide-react";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import { Button, ConfirmDialog, Switch, SkeletonRows } from "../../components/ui/Primitives";
+
+const DEFAULT_SECURITY = {
+  twoFactorAuth: false,
+  loginAlerts: true,
+  securityNotifications: true,
+  sessionTimeout: 60,
+};
 
 export default function Security() {
-  const { user } = useAuth();
-  const [settings, setSettings] = useState({
-    twoFactorEnabled: false,
-    securityNotifications: true,
-    activeDevices: [],
-    encryptionEnabled: true
-  });
-  const [loading, setLoading] = useState(true);
-  const [showPasswordChange, setShowPasswordChange] = useState(false);
-  const [passwords, setPasswords] = useState({ current: "", new: "", confirm: "" });
-  const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(false);
+  const { logout } = useAuth();
+  const toast = useToast();
 
-  const fetchSettings = useCallback(async () => {
-    try {
-      setLoading(true);
-      const res = await api.get(`/users/${user._id}/security-settings`).catch(() => null);
-      if (res?.data) {
-        setSettings(res.data);
-      } else {
-        const saved = localStorage.getItem("securitySettings");
-        if (saved) setSettings(JSON.parse(saved));
-      }
-    } catch (err) {
-      console.error("Error fetching settings:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [user._id]);
+  const [security, setSecurity] = useState(DEFAULT_SECURITY);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [updatingPass, setUpdatingPass] = useState(false);
+
+  const [revokeOpen, setRevokeOpen] = useState(false);
+  const [revoking, setRevoking] = useState(false);
 
   useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
-
-  const handleToggle = (key) => {
-    setSettings(prev => ({ ...prev, [key]: !prev[key] }));
-    setSuccess(false);
-  };
-
-  const handleChangePassword = async () => {
-    if (!passwords.current || !passwords.new || !passwords.confirm) {
-      setError("Please fill in all fields");
-      return;
-    }
-    if (passwords.new !== passwords.confirm) {
-      setError("New passwords don't match");
-      return;
-    }
-    if (passwords.new.length < 6) {
-      setError("Password must be at least 6 characters");
-      return;
-    }
-
-    try {
-      setError(null);
-      await api.put("/auth/change-password", {
-        currentPassword: passwords.current,
-        newPassword: passwords.new
-      }).catch(err => {
-        throw err.response?.data || err;
+    let active = true;
+    api
+      .get("/settings")
+      .then((res) => {
+        if (active && res.data?.security) {
+          setSecurity({ ...DEFAULT_SECURITY, ...res.data.security });
+        }
+      })
+      .catch((err) => toast.error(err.response?.data?.message || "Failed to load security settings."))
+      .finally(() => {
+        if (active) setLoading(false);
       });
-      
-      setPasswords({ current: "", new: "", confirm: "" });
-      setShowPasswordChange(false);
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 3000);
-    } catch (err) {
-      setError(err.message || "Failed to change password");
-    }
-  };
+    return () => {
+      active = false;
+    };
+  }, [toast]);
 
-  const handleLogoutDevice = async (deviceId) => {
+  const handleSaveSecurity = async () => {
+    setSaving(true);
     try {
-      await api.post(`/auth/logout-device/${deviceId}`).catch(() => null);
-      setSettings(prev => ({
-        ...prev,
-        activeDevices: prev.activeDevices.filter(d => d.id !== deviceId)
-      }));
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 2000);
+      const { data } = await api.put("/settings/security", security);
+      if (data?.security) setSecurity({ ...DEFAULT_SECURITY, ...data.security });
+      toast.success("Security settings saved.");
     } catch (err) {
-      console.error("Failed to logout device:", err);
+      toast.error(err.response?.data?.message || "Failed to save security settings.");
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleSave = async () => {
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      toast.error("Password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error("Passwords do not match.");
+      return;
+    }
+    setUpdatingPass(true);
     try {
-      await api.put(`/users/${user._id}/security-settings`, settings).catch(() => null);
-      localStorage.setItem("securitySettings", JSON.stringify(settings));
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 3000);
+      await api.put("/users/change-password", { currentPassword, newPassword });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      toast.success("Password updated successfully.");
     } catch (err) {
-      console.error("Failed to save:", err);
+      toast.error(err.response?.data?.message || "Failed to update password.");
+    } finally {
+      setUpdatingPass(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="settings-page-container" style={{ padding: '20px' }}>
-        <div>Loading...</div>
-      </div>
-    );
-  }
+  const handleRevokeAll = async () => {
+    setRevoking(true);
+    try {
+      await api.post("/settings/revoke-sessions");
+      setRevokeOpen(false);
+      toast.info("All sessions revoked. Please sign in again.");
+      await logout();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Unable to revoke sessions.");
+    } finally {
+      setRevoking(false);
+    }
+  };
+
+  if (loading) return <SkeletonRows count={5} height={44} />;
 
   return (
-    <div className="settings-page-container" style={{ height: '100%', overflowY: 'auto' }}>
-      <div className="settings-page-content">
-        <div className="settings-page-header">
-          <h1>🔐 Security Settings</h1>
-          <p>Keep your account safe and secure</p>
-        </div>
-
-        <div className="settings-section-box">
-          <h3>Encryption</h3>
-          <div className="settings-info-box">
-            <p>🔒 Messages and calls are end-to-end encrypted. No one outside of this chat can read or listen to them.</p>
-          </div>
-          <div className="settings-toggle-item">
-            <div className="toggle-info">
-              <label>End-to-End Encryption</label>
-              <small>Always enabled for your security</small>
-            </div>
-            <label className="toggle-switch disabled">
-              <input 
-                type="checkbox" 
-                checked={true}
-                disabled={true}
-              />
-              <span className="toggle-slider"></span>
-            </label>
-          </div>
-        </div>
-
-        <div className="settings-section-box">
-          <h3>Two-Factor Authentication</h3>
-          
-          <div className="settings-toggle-item">
-            <div className="toggle-info">
-              <label>Enable 2FA</label>
-              <small>Add an extra layer of security to your account</small>
-            </div>
-            <label className="toggle-switch">
-              <input 
-                type="checkbox" 
-                checked={settings.twoFactorEnabled}
-                onChange={() => handleToggle("twoFactorEnabled")}
-              />
-              <span className="toggle-slider"></span>
-            </label>
-          </div>
-        </div>
-
-        <div className="settings-section-box">
-          <h3>Password</h3>
-          
-          {!showPasswordChange ? (
-            <button 
-              className="settings-action-btn"
-              onClick={() => setShowPasswordChange(true)}
-            >
-              🔑 Change Password
-            </button>
-          ) : (
-            <div className="password-change-form">
-              <input
-                type="password"
-                placeholder="Current password"
-                value={passwords.current}
-                onChange={(e) => setPasswords(prev => ({ ...prev, current: e.target.value }))}
-                className="settings-input"
-              />
-              <input
-                type="password"
-                placeholder="New password"
-                value={passwords.new}
-                onChange={(e) => setPasswords(prev => ({ ...prev, new: e.target.value }))}
-                className="settings-input"
-              />
-              <input
-                type="password"
-                placeholder="Confirm new password"
-                value={passwords.confirm}
-                onChange={(e) => setPasswords(prev => ({ ...prev, confirm: e.target.value }))}
-                className="settings-input"
-              />
-              
-              {error && <div className="settings-error">{error}</div>}
-              
-              <div className="password-change-buttons">
-                <button className="settings-save-btn" onClick={handleChangePassword}>
-                  Save Password
-                </button>
-                <button className="settings-cancel-btn" onClick={() => setShowPasswordChange(false)}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="settings-section-box">
-          <h3>Active Devices ({settings.activeDevices?.length || 0})</h3>
-          
-          {settings.activeDevices && settings.activeDevices.length > 0 ? (
-            <div className="devices-list">
-              {settings.activeDevices.map(device => (
-                <div key={device.id} className="device-item">
-                  <div className="device-info">
-                    <div className="device-name">{device.name || "Unknown Device"}</div>
-                    <div className="device-details">
-                      {device.lastActive && <span>Last active: {new Date(device.lastActive).toLocaleDateString()}</span>}
-                    </div>
-                  </div>
-                  <button 
-                    className="logout-device-btn"
-                    onClick={() => handleLogoutDevice(device.id)}
-                  >
-                    Logout
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="settings-info-text">No active devices</p>
-          )}
-        </div>
-
-        <div className="settings-section-box">
-          <h3>Security Notifications</h3>
-          
-          <div className="settings-toggle-item">
-            <div className="toggle-info">
-              <label>Enable Notifications</label>
-              <small>Get alerts for security-related activities</small>
-            </div>
-            <label className="toggle-switch">
-              <input 
-                type="checkbox" 
-                checked={settings.securityNotifications}
-                onChange={() => handleToggle("securityNotifications")}
-              />
-              <span className="toggle-slider"></span>
-            </label>
-          </div>
-        </div>
-
-        {success && <div className="settings-success">Settings updated successfully!</div>}
-
-        <button className="settings-save-btn" onClick={handleSave}>
-          💾 Save Settings
-        </button>
+    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+      <div>
+        <h2 style={{ fontSize: "var(--text-lg)", fontWeight: 600 }}>Security &amp; Password</h2>
+        <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)", marginTop: 2 }}>
+          Manage session protection, security alerts, and your account password.
+        </p>
       </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {[
+          { key: "loginAlerts", title: "Sign-in alerts", desc: "Notify me when my account is accessed from a new session." },
+          { key: "securityNotifications", title: "Security notifications", desc: "Receive alerts for password updates and session revocations." },
+        ].map((item) => (
+          <div
+            key={item.key}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 16,
+              paddingBottom: 14,
+              borderBottom: "1px solid var(--border-subtle)",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: "var(--text-sm)", fontWeight: 500 }}>{item.title}</div>
+              <div style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>{item.desc}</div>
+            </div>
+            <Switch
+              checked={security[item.key]}
+              onChange={(val) => setSecurity((s) => ({ ...s, [item.key]: val }))}
+              label={item.title}
+            />
+          </div>
+        ))}
+
+        <div className="cz-field" style={{ maxWidth: 260 }}>
+          <label className="cz-label" htmlFor="session-timeout">
+            Idle session timeout (minutes)
+          </label>
+          <select
+            id="session-timeout"
+            className="cz-select"
+            value={security.sessionTimeout}
+            onChange={(e) => setSecurity((s) => ({ ...s, sessionTimeout: Number(e.target.value) }))}
+          >
+            <option value={15}>15 minutes</option>
+            <option value={30}>30 minutes</option>
+            <option value={60}>1 hour</option>
+            <option value={240}>4 hours</option>
+            <option value={1440}>24 hours</option>
+          </select>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          <Button variant="primary" loading={saving} onClick={handleSaveSecurity}>
+            <Check size={15} /> Save security settings
+          </Button>
+        </div>
+      </div>
+
+      <div className="cz-divider" />
+
+      <form onSubmit={handleChangePassword} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <h3 style={{ fontSize: "var(--text-base)", fontWeight: 600 }}>Update Password</h3>
+        <div className="cz-field">
+          <label className="cz-label" htmlFor="sec-cur-pass">Current password</label>
+          <input
+            id="sec-cur-pass"
+            type="password"
+            className="cz-input"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            required
+          />
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12 }}>
+          <div className="cz-field">
+            <label className="cz-label" htmlFor="sec-new-pass">New password</label>
+            <input
+              id="sec-new-pass"
+              type="password"
+              className="cz-input"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              minLength={6}
+              required
+            />
+          </div>
+          <div className="cz-field">
+            <label className="cz-label" htmlFor="sec-conf-pass">Confirm new password</label>
+            <input
+              id="sec-conf-pass"
+              type="password"
+              className="cz-input"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              minLength={6}
+              required
+            />
+          </div>
+        </div>
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          <Button type="submit" variant="secondary" loading={updatingPass}>
+            Change password
+          </Button>
+        </div>
+      </form>
+
+      <div className="cz-divider" />
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+        <div>
+          <h3 style={{ fontSize: "var(--text-base)", fontWeight: 600 }}>Revoke Active Sessions</h3>
+          <p style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", marginTop: 2 }}>
+            Immediately invalidate all active authentication tokens across every device and browser.
+          </p>
+        </div>
+        <Button variant="danger-outline" onClick={() => setRevokeOpen(true)}>
+          <LogOut size={15} /> Sign out all sessions
+        </Button>
+      </div>
+
+      <ConfirmDialog
+        open={revokeOpen}
+        onClose={() => setRevokeOpen(false)}
+        onConfirm={handleRevokeAll}
+        loading={revoking}
+        title="Revoke all active sessions?"
+        description="Every signed-in browser and Socket.IO connection for your account will be invalidated immediately, including this session."
+        confirmLabel="Revoke all sessions"
+        danger
+      />
     </div>
   );
 }

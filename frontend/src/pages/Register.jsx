@@ -1,88 +1,233 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { User, Mail, Lock, Globe, Eye, EyeOff, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { useNavigate } from "react-router-dom";
-import api from "../api/axios";
+import { useToast } from "../context/ToastContext";
 import { countries } from "../constants.js";
-
+import { Button } from "../components/ui/Primitives";
 
 export default function Register() {
-  const { register, setUser } = useAuth();
+  const { register } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
-  const [username,setUsername] = useState("");
-  const [email,setEmail] = useState("");
-  const [password,setPassword] = useState("");
+
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error,setError] = useState("");
-  const [loading, setLoading] = useState(false);
   const [country, setCountry] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    fetch("https://ipapi.co/json/")
-      .then(res => res.json())
-      .then(data => setCountry(data.country_name))
-      .catch(() => console.error("Failed to detect country"));
-  }, []);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
 
-  const handleRegister = async () => {
-    if(!username || !email || !password || !confirmPassword){setError("All fields are required"); return;}
-    if (password !== confirmPassword) {
-      setError("Passwords do not match");
+    if (!username.trim() || !email.trim() || !password || !confirmPassword) {
+      setError("Please fill in all required fields.");
       return;
     }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters long.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
     setLoading(true);
-    setError("");
-    try{
-      await register(username, email, password, confirmPassword);
-      if (country) {
-        try {
-          const { data } = await api.put("/users/profile", { country });
-          // Update local user state and storage with the new country data
-          setUser(prev => {
-            const updated = { ...prev, ...data };
-            localStorage.setItem("userInfo", JSON.stringify(updated));
-            return updated;
-          });
-        } catch { console.error("Failed to save country"); }
-      }
-      alert("Registration successful!");
-      navigate("/users");
-    }catch(err){
-      setError(err.response?.data?.message || "Registration failed");
-    } finally {
+    try {
+      await register(username.trim(), email.trim(), password, confirmPassword, country.trim());
+      toast.success("Account created successfully.");
+      navigate("/users", { replace: true });
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to create account.");
       setLoading(false);
     }
-  }
+  };
 
-  return(
-    <div className="auth-container">
-    <form onSubmit={(e) => { e.preventDefault(); handleRegister(); }}>
-      <h2>Register</h2>
-      {error && <p style={{color:"red"}}>{error}</p>}
-      <input placeholder="Username" value={username} onChange={e=>setUsername(e.target.value)} />
-      <input placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)} />
-      <input type="password" placeholder="Password" value={password} onChange={e=>setPassword(e.target.value)} />
-      <input type="password" placeholder="Confirm Password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} />
-      
-      <input 
-        list="register-countries"
-        placeholder="Select Country"
-        value={country} 
-        onChange={(e) => setCountry(e.target.value)}
-        style={{ width: "100%", padding: "13px 16px", marginBottom: "14px", border: "1px solid var(--border-color)", borderRadius: "var(--radius-md)", background: "var(--input-bg)", color: "var(--text-primary)", fontSize: "15px", outline: "none" }}
-      />
-      <datalist id="register-countries">
-        {countries.map(c => (
-          <option key={c.code} value={c.name}>
-            {c.code.toUpperCase().replace(/./g, char => String.fromCodePoint(char.charCodeAt(0) + 127397))} {c.name}
-          </option>
-        ))}
-      </datalist>
+  return (
+    <div className="cz-auth-shell">
+      <div className="cz-auth-brand-pane">
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div className="cz-rail-brand" style={{ marginBottom: 0, cursor: "default" }}>
+            Z
+          </div>
+          <span style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700 }}>
+            Chat_Z
+          </span>
+        </div>
 
-      <button type="submit" disabled={loading}>
-        {loading ? <span className="loading-spinner"></span> : "Register"}
-      </button>
-      <p style={{cursor:"pointer",color:"blue", textAlign: 'center'}} onClick={()=>navigate("/")}>Already have an account? Login</p>
-    </form>
+        <div style={{ maxWidth: 440, display: "flex", flexDirection: "column", gap: 16 }}>
+          <h1 style={{ fontSize: "clamp(1.75rem, 2.8vw, 2.25rem)", lineHeight: 1.2 }}>
+            Create your Chat_Z workspace account.
+          </h1>
+          <p style={{ fontSize: "var(--text-base)", color: "var(--text-secondary)", lineHeight: 1.65 }}>
+            Start direct conversations, collaborate in groups, manage privacy preferences, and reach customer support in real time.
+          </p>
+        </div>
+
+        <div style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
+          Protected by server-side password hashing and session verification.
+        </div>
+      </div>
+
+      <div className="cz-auth-form-pane">
+        <div className="cz-auth-card">
+          <div>
+            <h2 style={{ fontSize: "var(--text-xl)", marginBottom: 4 }}>Create an account</h2>
+            <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
+              Enter your details to get started with Chat_Z.
+            </p>
+          </div>
+
+          {error && (
+            <div className="cz-alert cz-alert-error" role="alert">
+              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }} noValidate>
+            <div className="cz-field">
+              <label className="cz-label" htmlFor="reg-username">
+                Username
+              </label>
+              <div className="cz-input-wrap">
+                <span className="cz-input-icon-left">
+                  <User size={15} />
+                </span>
+                <input
+                  id="reg-username"
+                  type="text"
+                  autoComplete="username"
+                  className="cz-input cz-input-has-icon-left"
+                  placeholder="Alex Morgan"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  disabled={loading}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="cz-field">
+              <label className="cz-label" htmlFor="reg-email">
+                Email address
+              </label>
+              <div className="cz-input-wrap">
+                <span className="cz-input-icon-left">
+                  <Mail size={15} />
+                </span>
+                <input
+                  id="reg-email"
+                  type="email"
+                  autoComplete="email"
+                  className="cz-input cz-input-has-icon-left"
+                  placeholder="alex@company.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={loading}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="cz-field">
+              <label className="cz-label" htmlFor="reg-password">
+                Password
+              </label>
+              <div className="cz-input-wrap">
+                <span className="cz-input-icon-left">
+                  <Lock size={15} />
+                </span>
+                <input
+                  id="reg-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  className="cz-input cz-input-has-icon-left cz-input-has-icon-right"
+                  placeholder="Minimum 6 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={loading}
+                  required
+                />
+                <span className="cz-input-icon-right">
+                  <button
+                    type="button"
+                    className="cz-btn cz-btn-ghost cz-btn-icon"
+                    style={{ width: 28, height: 28, minHeight: 28 }}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </span>
+              </div>
+            </div>
+
+            <div className="cz-field">
+              <label className="cz-label" htmlFor="reg-confirm">
+                Confirm password
+              </label>
+              <div className="cz-input-wrap">
+                <span className="cz-input-icon-left">
+                  <Lock size={15} />
+                </span>
+                <input
+                  id="reg-confirm"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  className="cz-input cz-input-has-icon-left"
+                  placeholder="Re-enter password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  disabled={loading}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="cz-field">
+              <label className="cz-label" htmlFor="reg-country">
+                Country (optional)
+              </label>
+              <div className="cz-input-wrap">
+                <span className="cz-input-icon-left">
+                  <Globe size={15} />
+                </span>
+                <select
+                  id="reg-country"
+                  className="cz-select cz-input-has-icon-left"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  disabled={loading}
+                >
+                  <option value="">Select country</option>
+                  {countries.map((c) => (
+                    <option key={c.code} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <Button type="submit" variant="primary" loading={loading} style={{ width: "100%", marginTop: 4 }}>
+              Create account
+            </Button>
+          </form>
+
+          <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)", textAlign: "center" }}>
+            Already have an account?{" "}
+            <Link to="/" style={{ color: "var(--accent)", fontWeight: 500, textDecoration: "none" }}>
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </div>
     </div>
-  )
+  );
 }
