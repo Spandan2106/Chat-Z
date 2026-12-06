@@ -10,7 +10,9 @@ const getUserFromStorage = () => {
   }
 };
 
-const SOCKET_URL = (import.meta.env.VITE_API_URL || "http://localhost:5001").replace(/\/api$/, "");
+const SOCKET_URL = import.meta.env.VITE_API_URL
+  ? import.meta.env.VITE_API_URL.replace(/\/api$/, "")
+  : window.location.origin;
 
 export const socket = io(SOCKET_URL, {
   reconnectionDelay: 1000,

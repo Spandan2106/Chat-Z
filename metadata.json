@@ -1,0 +1,5 @@
+{
+  "name": "Chat_Z",
+  "description": "Real-time chat application with messaging, groups, contacts, status updates, and settings.",
+  "requestFramePermissions": []
+}

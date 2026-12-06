@@ -1,0 +1,19 @@
+{
+  "name": "chat-z",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "build:frontend": "npm run build --workspace=frontend",
+    "build": "npm run build:frontend",
+    "dev": "npm run build:frontend && node backend/src/server.js",
+    "start": "node backend/src/server.js",
+    "lint": "npm run lint --workspace=frontend"
+  },
+  "overrides": {
+    "vite": "npm:rolldown-vite@7.2.5"
+  }
+}

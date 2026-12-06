@@ -3,9 +3,10 @@ const Message = require("../models/Message.model");
 const Chat = require("../models/Chat.model");
 const Ticket = require("../models/Ticket.model");
 const jwt = require("jsonwebtoken");
+const getJwtSecret = require("../utils/jwtSecret");
 
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
+  return jwt.sign({ id }, getJwtSecret(), {
     expiresIn: "30d",
   });
 };

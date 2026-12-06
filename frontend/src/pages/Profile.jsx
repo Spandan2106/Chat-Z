@@ -65,8 +65,8 @@ export default function Profile() {
   const getAvatarUrl = (avatarPath) => {
     if (!avatarPath) return "https://via.placeholder.com/150";
     if (avatarPath.startsWith("http")) return avatarPath;
-    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:5001";
-    return `${baseUrl.replace(/\/api$/, '')}/${avatarPath}`;
+    const baseUrl = import.meta.env.VITE_API_URL || "";
+    return `${baseUrl.replace(/\/api$/, '')}/${avatarPath.replace(/^\//, '')}`;
   };
 
   const handleChangePassword = async () => {

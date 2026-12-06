@@ -77,7 +77,7 @@ export default function MessageList() {
               <div className="message-content">
                 {msg.type === "image" ? (
                   <img
-                    src={`http://localhost:5000/${msg.content}`}
+                    src={`/${msg.content.replace(/^\//, "")}`}
                     alt="Shared image"
                     className="message-image"
                     onLoad={scrollToBottom}
