@@ -8,8 +8,7 @@ export default function Header() {
   return (
     <header className="app-header">
       <div className="header-logo" onClick={() => navigate("/")}>
-        <img src="/WhatsApp Image 2026-01-26 at 9.13.02 PM.jpeg" alt="Chat_Z Logo" className="logo-image" onError={(e) => {e.target.style.display='none'}} />
-        <span className="dynamic-logo-text">Chat_Z</span>
+        <img src="/logo.jpeg" alt="Chat_Z Logo" className="logo-image" />
       </div>
       <nav className="header-nav">
         <button onClick={() => navigate("/users")}>Chats</button>
