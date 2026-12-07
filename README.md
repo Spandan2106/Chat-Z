@@ -69,6 +69,7 @@ Chat_Z is a revolutionary real-time messaging platform designed to connect peopl
     JWT_SECRET=your_jwt_secret
     NODE_ENV=development
     ```
+    To enable Google sign-in and real password-reset/verification email, configure the provider variables described in [backend/AUTH_SETUP.md](backend/AUTH_SETUP.md). Do not commit provider passwords or secrets.
     Create a `.env` file in the `frontend` directory with the following:
     ```env
     VITE_API_URL=http://localhost:5001
