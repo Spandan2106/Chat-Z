@@ -6,13 +6,12 @@ import api from "../api/axios";
 export const ChatProvider = ({ children }) => {
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [messages, setMessages] = useState(() => {
-    // Load messages from localStorage on init
-    const cached = localStorage.getItem("chatMessages");
+    // Keep cached chat data isolated to this browser tab.
+    const cached = sessionStorage.getItem("chatMessages");
     return cached ? JSON.parse(cached) : [];
   });
   const [chats, setChats] = useState(() => {
-    // Load chats from localStorage on init
-    const cached = localStorage.getItem("chatsList");
+    const cached = sessionStorage.getItem("chatsList");
     return cached ? JSON.parse(cached) : [];
   });
   const [typingUsers, setTypingUsers] = useState({});
@@ -21,13 +20,11 @@ export const ChatProvider = ({ children }) => {
   const autoRefreshRef = useRef(null);
 
   useEffect(() => {
-    // Persist messages to localStorage whenever they change
-    localStorage.setItem("chatMessages", JSON.stringify(messages));
+    sessionStorage.setItem("chatMessages", JSON.stringify(messages));
   }, [messages]);
 
   useEffect(() => {
-    // Persist chats to localStorage whenever they change
-    localStorage.setItem("chatsList", JSON.stringify(chats));
+    sessionStorage.setItem("chatsList", JSON.stringify(chats));
   }, [chats]);
 
   // Fetch messages for the current chat
@@ -200,8 +197,8 @@ export const ChatProvider = ({ children }) => {
   };
 
   const clearChatHistory = () => {
-    localStorage.removeItem("chatMessages");
-    localStorage.removeItem("chatsList");
+    sessionStorage.removeItem("chatMessages");
+    sessionStorage.removeItem("chatsList");
     setMessages([]);
     setChats([]);
   };

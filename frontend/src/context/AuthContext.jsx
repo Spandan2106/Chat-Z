@@ -5,6 +5,8 @@ import { connectSocketWithAuth, disconnectSocket } from "../socket/socket";
 // eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext();
 
+const AUTH_TOKEN_KEY = "chatz_access_token";
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
@@ -13,6 +15,7 @@ export const AuthProvider = ({ children }) => {
 
   const applySession = useCallback((userData, accessToken = null) => {
     if (accessToken) {
+      sessionStorage.setItem(AUTH_TOKEN_KEY, accessToken);
       setToken(accessToken);
       setApiAuthToken(accessToken);
     }
@@ -38,13 +41,24 @@ export const AuthProvider = ({ children }) => {
 
     let cancelled = false;
     const bootstrapSession = async () => {
+      const savedToken = sessionStorage.getItem(AUTH_TOKEN_KEY);
+      if (!savedToken) {
+        setApiAuthToken(null);
+        disconnectSocket();
+        if (!cancelled) setLoading(false);
+        return;
+      }
+
+      setToken(savedToken);
+      setApiAuthToken(savedToken);
       try {
         const res = await api.get("/auth/me");
         if (!cancelled && res.data?.user) {
-          applySession(res.data.user, null);
+          applySession(res.data.user, savedToken);
         }
       } catch {
         if (!cancelled) {
+          sessionStorage.removeItem(AUTH_TOKEN_KEY);
           setUser(null);
           setToken(null);
           setApiAuthToken(null);
@@ -110,6 +124,7 @@ export const AuthProvider = ({ children }) => {
     } catch {
       // still clear client state
     } finally {
+      sessionStorage.removeItem(AUTH_TOKEN_KEY);
       setToken(null);
       setApiAuthToken(null);
       disconnectSocket();
