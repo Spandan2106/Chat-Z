@@ -15,6 +15,7 @@ const {
 const getJwtSecret = require("../src/utils/jwtSecret");
 const { createRateLimiter } = require("../src/middlewares/rateLimit.middleware");
 const { createUploader } = require("../src/utils/upload");
+const { isEmailDeliveryConfigured, sendPasswordResetEmail } = require("../src/utils/emailService");
 const { server, io } = require("../src/server");
 
 let baseUrl = "";
@@ -93,6 +94,36 @@ test("rateLimit middleware enforces threshold and emits Retry-After header", () 
   assert.equal(nextCount, 2);
   assert.equal(blockedRes.statusCode, 429);
   assert.ok(Number(blockedRes.headers["Retry-After"]) >= 1);
+});
+
+test("email delivery reports webhook failures instead of treating them as sent", async () => {
+  const keys = ["SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_USER", "SMTP_PASSWORD", "SMTP_PASS", "EMAIL_FROM", "EMAIL_WEBHOOK_URL"];
+  const previousValues = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  const previousFetch = global.fetch;
+  let requestBody;
+
+  try {
+    keys.forEach((key) => delete process.env[key]);
+    process.env.EMAIL_WEBHOOK_URL = "https://mail.example.test/send";
+    global.fetch = async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return { ok: false, status: 503 };
+    };
+
+    assert.equal(isEmailDeliveryConfigured(), true);
+    await assert.rejects(
+      sendPasswordResetEmail("alice@example.com", "https://chat.example/reset?token=sample"),
+      /HTTP 503/
+    );
+    assert.match(requestBody.html, /Reset password/);
+    assert.match(requestBody.text, /sample/);
+  } finally {
+    keys.forEach((key) => {
+      if (previousValues[key] === undefined) delete process.env[key];
+      else process.env[key] = previousValues[key];
+    });
+    global.fetch = previousFetch;
+  }
 });
 
 test("upload filter blocks unsafe SVG/HTML/JS uploads and permits safe images", () => {
@@ -210,6 +241,29 @@ test("HTTP API: auth validation rejects invalid registration, login, forgot-pass
 
   const forgotBadEmail = await postJson("/api/auth/forgot-password", { email: "bad" });
   assert.equal(forgotBadEmail.status, 400);
+
+  const mailEnvKeys = [
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_SECURE",
+    "SMTP_USER",
+    "SMTP_PASSWORD",
+    "SMTP_PASS",
+    "EMAIL_FROM",
+    "EMAIL_WEBHOOK_URL",
+  ];
+  const previousMailEnv = Object.fromEntries(mailEnvKeys.map((key) => [key, process.env[key]]));
+  try {
+    mailEnvKeys.forEach((key) => delete process.env[key]);
+    const forgotWithoutMail = await postJson("/api/auth/forgot-password", { email: "alice@example.com" });
+    assert.equal(forgotWithoutMail.status, 503);
+    assert.match((await forgotWithoutMail.json()).message, /not configured/);
+  } finally {
+    mailEnvKeys.forEach((key) => {
+      if (previousMailEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = previousMailEnv[key];
+    });
+  }
 
   const resetShortPass = await postJson("/api/auth/reset-password", {
     token: "abc",
