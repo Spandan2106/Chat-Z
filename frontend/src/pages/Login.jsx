@@ -108,7 +108,7 @@ export default function Login() {
       <div className="cz-auth-brand-pane">
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div className="cz-rail-brand" style={{ marginBottom: 0, cursor: "default" }}>
-            Z
+            <img src="/logo.jpeg" alt="" />
           </div>
           <span style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700 }}>
             Chat_Z
