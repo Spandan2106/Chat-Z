@@ -700,7 +700,7 @@ a:focus-visible {
   width: 38px;
   height: 38px;
   border-radius: var(--radius-md);
-  background-color: var(--accent);
+  background-color: #ffffff;
   color: var(--text-inverse);
   font-family: var(--font-display);
   font-weight: 700;
@@ -711,6 +711,15 @@ a:focus-visible {
   border: none;
   cursor: pointer;
   margin-bottom: 8px;
+  overflow: hidden;
+  padding: 2px;
+}
+
+.cz-rail-brand img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
 }
 
 .cz-rail-nav {
