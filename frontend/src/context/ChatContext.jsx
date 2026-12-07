@@ -33,8 +33,9 @@ export const ChatProvider = ({ children }) => {
     try {
       console.log("Fetching messages for chat:", chatId);
       const response = await api.get(`/messages/${chatId}`);
-      console.log("Messages fetched:", response.data?.length);
-      setMessages(response.data || []);
+      const fetchedMessages = response.data?.messages;
+      console.log("Messages fetched:", fetchedMessages?.length);
+      setMessages(Array.isArray(fetchedMessages) ? fetchedMessages : []);
     } catch (error) {
       console.error("Failed to fetch messages:", error);
     }

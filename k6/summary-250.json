@@ -1,0 +1,92 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "Socket.IO connection established": {
+                    "path": "::Socket.IO connection established",
+                    "id": "2987b963fc0a74da9adb86efff3e8078",
+                    "passes": 0,
+                    "fails": 435105,
+                    "name": "Socket.IO connection established"
+                }
+            }
+    },
+    "metrics": {
+        "socket_connection_time": {
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "thresholds": {
+                "p(95)<1000": false
+            }
+        },
+        "ws_session_duration": {
+            "med": 16.2087,
+            "max": 120.6541,
+            "p(90)": 22.051,
+            "p(95)": 25.354119999999988,
+            "avg": 17.148791806115824,
+            "min": 0
+        },
+        "vus_max": {
+            "min": 250,
+            "max": 250,
+            "value": 250
+        },
+        "data_received": {
+            "count": 0,
+            "rate": 0
+        },
+        "iteration_duration": {
+            "min": 0,
+            "med": 16.2823,
+            "max": 120.6541,
+            "p(90)": 22.0956,
+            "p(95)": 25.51679999999999,
+            "avg": 17.22563683570636
+        },
+        "vus": {
+            "max": 250,
+            "value": 250,
+            "min": 250
+        },
+        "ws_sessions": {
+            "count": 435105,
+            "rate": 14499.56056605794
+        },
+        "ws_connecting": {
+            "p(95)": 25.129679999999993,
+            "avg": 17.079926389032575,
+            "min": 0,
+            "med": 16.1751,
+            "max": 120.6541,
+            "p(90)": 22.02368000000001
+        },
+        "checks": {
+            "passes": 0,
+            "fails": 435105,
+            "value": 0
+        },
+        "data_sent": {
+            "rate": 0,
+            "count": 0
+        },
+        "iterations": {
+            "count": 435105,
+            "rate": 14499.56056605794
+        },
+        "socket_failures": {
+            "count": 435105,
+            "rate": 14499.56056605794,
+            "thresholds": {
+                "count<1": true
+            }
+        }
+    }
+}

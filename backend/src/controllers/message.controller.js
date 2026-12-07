@@ -303,7 +303,7 @@ exports.allMessages = async (req, res) => {
   }
 
   try {
-    const chat = await Chat.findById(chatId);
+    const chat = await Chat.findById(chatId).select("users isSupportChat").lean();
     if (!chat) return res.status(404).json({ message: "Conversation not found" });
 
     const role = getUserRole(req.user);
@@ -312,23 +312,66 @@ exports.allMessages = async (req, res) => {
       return res.status(403).json({ message: "Not authorized to view this conversation" });
     }
 
-    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 100));
-    const messages = await Message.find({
+    const requestedLimit = Number(req.query.limit);
+    const limit = Number.isFinite(requestedLimit) && requestedLimit > 0
+      ? Math.min(Math.floor(requestedLimit), 100)
+      : 50;
+    const { beforeCreatedAt, beforeId } = req.query;
+    const hasCursor = beforeCreatedAt !== undefined || beforeId !== undefined;
+    if (
+      hasCursor &&
+      (
+        typeof beforeCreatedAt !== "string" ||
+        typeof beforeId !== "string" ||
+        !isValidObjectId(beforeId) ||
+        Number.isNaN(Date.parse(beforeCreatedAt))
+      )
+    ) {
+      return res.status(400).json({ message: "Invalid pagination cursor" });
+    }
+
+    const filter = {
       chatId,
       deletedFor: { $ne: req.user._id },
-    })
-      .sort({ createdAt: 1 })
-      .limit(limit)
+    };
+    if (hasCursor) {
+      const cursorDate = new Date(beforeCreatedAt);
+      filter.$or = [
+        { createdAt: { $lt: cursorDate } },
+        { createdAt: cursorDate, _id: { $lt: beforeId } },
+      ];
+    }
+
+    const results = await Message.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limit + 1)
+      .select("chatId sender content fileName type status replyTo reactions isEdited editedAt isDeleted isForwarded createdAt updatedAt")
       .populate("sender", "username avatar email role isAdmin")
-      .populate("chatId")
       .populate({
         path: "replyTo",
+        select: "content isDeleted sender",
         populate: { path: "sender", select: "username avatar" },
-      });
+      })
+      .lean();
 
-    res.json(messages);
+    const hasMore = results.length > limit;
+    const page = results.slice(0, limit);
+    const oldestMessage = page[page.length - 1];
+    const nextCursor = hasMore && oldestMessage
+      ? {
+          beforeCreatedAt: oldestMessage.createdAt,
+          beforeId: oldestMessage._id,
+        }
+      : null;
+
+    res.json({
+      messages: page.reverse(),
+      hasMore,
+      nextCursor,
+    });
   } catch (error) {
-    res.status(400).json({ message: "Failed to fetch messages" });
+    console.error("Get messages error:", error);
+    res.status(500).json({ message: "Failed to fetch messages" });
   }
 };
 
@@ -472,12 +515,15 @@ exports.getSupportConversations = async (req, res) => {
     }
 
     const chats = await Chat.find(filter)
+      .select("chatName description avatar isGroupChat isSupportChat supportStatus users latestMessage groupAdmin moderators createdAt updatedAt")
       .populate("users", "username email avatar country role isAdmin lastSeen")
       .populate({
         path: "latestMessage",
+        select: "sender content fileName type createdAt isDeleted status",
         populate: { path: "sender", select: "username avatar email role isAdmin" },
       })
-      .sort({ updatedAt: -1 });
+      .sort({ updatedAt: -1 })
+      .lean();
 
     const withUnread = await Promise.all(
       chats.map(async (chat) => {
@@ -486,7 +532,7 @@ exports.getSupportConversations = async (req, res) => {
           sender: { $ne: req.user._id },
           readBy: { $nin: [req.user._id] },
         });
-        return { ...chat.toObject(), isSupportChat: true, unreadCount };
+        return { ...chat, isSupportChat: true, unreadCount };
       })
     );
 
@@ -801,14 +847,17 @@ exports.fetchChats = async (req, res) => {
     if (!req.user) return res.status(401).json({ message: "User not authenticated" });
 
     const results = await Chat.find({ users: { $elemMatch: { $eq: req.user._id } } })
+      .select("chatName description avatar isGroupChat isSupportChat supportStatus users latestMessage groupAdmin moderators createdAt updatedAt")
       .populate("users", "username email avatar about country role isAdmin lastSeen")
       .populate("groupAdmin", "username email avatar")
       .populate("moderators", "username email avatar")
       .populate({
         path: "latestMessage",
+        select: "sender content fileName type createdAt isDeleted status",
         populate: { path: "sender", select: "username avatar email role isAdmin" },
       })
-      .sort({ updatedAt: -1 });
+      .sort({ updatedAt: -1 })
+      .lean();
 
     const chatsWithCount = await Promise.all(
       results.map(async (chat) => {
@@ -826,7 +875,7 @@ exports.fetchChats = async (req, res) => {
             blockStatus = { blockedByMe: state.blockedByA, blockedByOther: state.blockedByB };
           }
         }
-        return { ...chat.toObject(), unreadCount, ...blockStatus };
+        return { ...chat, unreadCount, ...blockStatus };
       })
     );
 

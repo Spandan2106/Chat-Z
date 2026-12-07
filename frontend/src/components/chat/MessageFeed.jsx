@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import {
   Check,
   CheckCheck,
@@ -54,15 +54,67 @@ export default function MessageFeed({
   onDeleteForMe,
   onDeleteForEveryone,
   onReact,
+  hasMore = false,
+  loadingOlder = false,
+  onLoadOlder,
 }) {
-  const endRef = useRef(null);
+  const viewportRef = useRef(null);
+  const prependSnapshotRef = useRef(null);
+  const wasNearBottomRef = useRef(true);
+  const previousMessagesRef = useRef(messages);
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState("");
   const [reactOpenId, setReactOpenId] = useState(null);
 
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const snapshot = prependSnapshotRef.current;
+    if (snapshot) {
+      const firstMessageId = String(messages[0]?._id || "");
+      if (firstMessageId && firstMessageId !== snapshot.firstMessageId) {
+        viewport.scrollTop = viewport.scrollHeight - snapshot.scrollHeight + snapshot.scrollTop;
+        prependSnapshotRef.current = null;
+        previousMessagesRef.current = messages;
+        wasNearBottomRef.current = false;
+        return;
+      }
+      if (!loadingOlder) prependSnapshotRef.current = null;
+    }
+
+    if (wasNearBottomRef.current && messages.length !== previousMessagesRef.current.length) {
+      viewport.scrollTop = viewport.scrollHeight;
+    }
+    previousMessagesRef.current = messages;
+  }, [messages, loadingOlder]);
+
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, typingUsers.length]);
+    if (wasNearBottomRef.current && typingUsers.length > 0) {
+      viewportRef.current?.scrollTo({ top: viewportRef.current.scrollHeight, behavior: "smooth" });
+    }
+  }, [typingUsers.length]);
+
+  const handleViewportScroll = (event) => {
+    const viewport = event.currentTarget;
+    wasNearBottomRef.current =
+      viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop < 120;
+
+    if (
+      viewport.scrollTop <= 48 &&
+      hasMore &&
+      !loadingOlder &&
+      onLoadOlder &&
+      !prependSnapshotRef.current
+    ) {
+      prependSnapshotRef.current = {
+        scrollHeight: viewport.scrollHeight,
+        scrollTop: viewport.scrollTop,
+        firstMessageId: String(messages[0]?._id || ""),
+      };
+      onLoadOlder();
+    }
+  };
 
   const visibleMessages = searchTerm.trim()
     ? messages.filter((m) =>
@@ -87,7 +139,7 @@ export default function MessageFeed({
 
   if (visibleMessages.length === 0) {
     return (
-      <div className="cz-messages-viewport" style={{ justifyContent: "center" }}>
+      <div className="cz-messages-viewport" ref={viewportRef} onScroll={handleViewportScroll} style={{ justifyContent: "center" }}>
         <EmptyState
           icon={<MessageSquare size={20} />}
           title={searchTerm ? "No matching messages" : "No messages yet"}
@@ -102,7 +154,13 @@ export default function MessageFeed({
   }
 
   return (
-    <div className="cz-messages-viewport" role="log" aria-live="polite">
+    <div
+      className="cz-messages-viewport"
+      ref={viewportRef}
+      onScroll={handleViewportScroll}
+      role="log"
+      aria-live="polite"
+    >
       {visibleMessages.map((msg, idx) => {
         const senderId = String(msg.sender?._id || msg.sender || "");
         const isOwn = senderId === String(currentUserId);
@@ -377,7 +435,6 @@ export default function MessageFeed({
         </div>
       )}
 
-      <div ref={endRef} />
     </div>
   );
 }

@@ -1,0 +1,92 @@
+{
+    "root_group": {
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "Socket.IO connection established": {
+                    "name": "Socket.IO connection established",
+                    "path": "::Socket.IO connection established",
+                    "id": "2987b963fc0a74da9adb86efff3e8078",
+                    "passes": 0,
+                    "fails": 508584
+                }
+            },
+        "name": ""
+    },
+    "metrics": {
+        "iteration_duration": {
+            "avg": 2.938396489272124,
+            "min": 0,
+            "med": 2.5298999999999996,
+            "max": 39.464,
+            "p(90)": 5.5203,
+            "p(95)": 6.1973
+        },
+        "ws_connecting": {
+            "avg": 2.8423721961366315,
+            "min": 0,
+            "med": 2.513,
+            "max": 39.464,
+            "p(90)": 5.447670000000001,
+            "p(95)": 6.0804
+        },
+        "ws_session_duration": {
+            "med": 2.521,
+            "max": 39.464,
+            "p(90)": 5.508470000000001,
+            "p(95)": 6.1156,
+            "avg": 2.873310168231735,
+            "min": 0
+        },
+        "socket_failures": {
+            "count": 508584,
+            "rate": 16951.675030339404,
+            "thresholds": {
+                "count<1": true
+            }
+        },
+        "socket_connection_time": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "thresholds": {
+                "p(95)<1000": false
+            }
+        },
+        "iterations": {
+            "count": 508584,
+            "rate": 16951.675030339404
+        },
+        "vus": {
+            "min": 50,
+            "max": 50,
+            "value": 50
+        },
+        "vus_max": {
+            "value": 50,
+            "min": 50,
+            "max": 50
+        },
+        "data_sent": {
+            "count": 0,
+            "rate": 0
+        },
+        "data_received": {
+            "rate": 0,
+            "count": 0
+        },
+        "ws_sessions": {
+            "count": 508584,
+            "rate": 16951.675030339404
+        },
+        "checks": {
+            "passes": 0,
+            "fails": 508584,
+            "value": 0
+        }
+    }
+}

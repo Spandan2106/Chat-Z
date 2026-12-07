@@ -1,0 +1,92 @@
+{
+    "metrics": {
+        "vus_max": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "socket_connection_time": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "thresholds": {
+                "p(95)<1000": false
+            }
+        },
+        "ws_session_duration": {
+            "med": 0,
+            "max": 25.5401,
+            "p(90)": 1.0066,
+            "p(95)": 1.1017799999999929,
+            "avg": 0.40669716560932123,
+            "min": 0
+        },
+        "data_received": {
+            "count": 0,
+            "rate": 0
+        },
+        "iteration_duration": {
+            "med": 0,
+            "max": 25.5401,
+            "p(90)": 1.0093,
+            "p(95)": 1.1777,
+            "avg": 0.4574951228959186,
+            "min": 0
+        },
+        "socket_failures": {
+            "count": 645465,
+            "rate": 21515.22381624361,
+            "thresholds": {
+                "count<1": true
+            }
+        },
+        "ws_connecting": {
+            "min": 0,
+            "med": 0,
+            "max": 25.5401,
+            "p(90)": 1.004,
+            "p(95)": 1.0708,
+            "avg": 0.3884834193953462
+        },
+        "vus": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "ws_sessions": {
+            "count": 645465,
+            "rate": 21515.22381624361
+        },
+        "checks": {
+            "passes": 0,
+            "fails": 645465,
+            "value": 0
+        },
+        "data_sent": {
+            "rate": 0,
+            "count": 0
+        },
+        "iterations": {
+            "count": 645465,
+            "rate": 21515.22381624361
+        }
+    },
+    "root_group": {
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "Socket.IO connection established": {
+                    "path": "::Socket.IO connection established",
+                    "id": "2987b963fc0a74da9adb86efff3e8078",
+                    "passes": 0,
+                    "fails": 645465,
+                    "name": "Socket.IO connection established"
+                }
+            },
+        "name": ""
+    }
+}

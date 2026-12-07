@@ -17,8 +17,6 @@ const getJwtSecret = require("./utils/jwtSecret");
 const { COOKIE_NAME, parseCookies, getUserRole } = require("./utils/authHelpers");
 const { isBlockedBetween } = require("./utils/blocking");
 
-connectDB();
-
 const server = http.createServer(app);
 
 const allowedOrigins = [
@@ -172,9 +170,16 @@ const PORT = !isHostedSandbox && envPort > 0 ? envPort : 3000;
 const HOST = "0.0.0.0";
 
 if (require.main === module) {
-  server.listen(PORT, HOST, () => {
-    console.log(`Server running on http://${HOST}:${PORT}`);
-  });
+  connectDB()
+    .then(() => {
+      server.listen(PORT, HOST, () => {
+        console.log(`Server running on http://${HOST}:${PORT}`);
+      });
+    })
+    .catch((error) => {
+      console.error("Server startup failed:", error.message);
+      process.exitCode = 1;
+    });
 }
 
 module.exports = { server, io, app };

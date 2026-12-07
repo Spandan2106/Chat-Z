@@ -50,8 +50,10 @@ export default function Support() {
   const [conversations, setConversations] = useState([]);
   const [activeChat, setActiveChat] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [loadingConvos, setLoadingConvos] = useState(true);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
+  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -71,6 +73,9 @@ export default function Support() {
 
   const activeChatRef = useRef(null);
   const activeTicketRef = useRef(null);
+  const messageRequestRef = useRef(0);
+  const nextMessageCursorRef = useRef(null);
+  const loadingOlderMessagesRef = useRef(false);
 
   useEffect(() => {
     activeChatRef.current = activeChat;
@@ -82,19 +87,70 @@ export default function Support() {
 
   const loadChatMessages = useCallback(async (chatId) => {
     if (!chatId) return;
+    const requestId = ++messageRequestRef.current;
+    loadingOlderMessagesRef.current = false;
+    nextMessageCursorRef.current = null;
+    setLoadingOlderMessages(false);
+    setHasMoreMessages(false);
     setLoadingMsgs(true);
+    setMessages([]);
     try {
       const { data } = await api.get(`/messages/${chatId}`);
-      setMessages(Array.isArray(data) ? data : []);
+      if (requestId !== messageRequestRef.current) return;
+      setMessages(Array.isArray(data?.messages) ? data.messages : []);
+      nextMessageCursorRef.current = data?.nextCursor || null;
+      setHasMoreMessages(Boolean(data?.hasMore && data?.nextCursor));
       socket.emit("join-chat", chatId);
       await api.put("/messages/read", { chatId }).catch(() => null);
       setConversations((prev) =>
         prev.map((c) => (String(c._id) === String(chatId) ? { ...c, unreadCount: 0 } : c))
       );
     } catch (err) {
-      toast.error(err.response?.data?.message || "Unable to load support conversation.");
+      if (requestId === messageRequestRef.current) {
+        toast.error(err.response?.data?.message || "Unable to load support conversation.");
+        setMessages([]);
+      }
     } finally {
-      setLoadingMsgs(false);
+      if (requestId === messageRequestRef.current) setLoadingMsgs(false);
+    }
+  }, [toast]);
+
+  const loadOlderMessages = useCallback(async () => {
+    const chatId = String(activeChatRef.current?._id || "");
+    const cursor = nextMessageCursorRef.current;
+    if (!chatId || !cursor || loadingOlderMessagesRef.current) return;
+
+    const requestId = messageRequestRef.current;
+    loadingOlderMessagesRef.current = true;
+    setLoadingOlderMessages(true);
+    try {
+      const { data } = await api.get(`/messages/${chatId}`, { params: cursor });
+      if (
+        requestId !== messageRequestRef.current ||
+        String(activeChatRef.current?._id || "") !== chatId
+      ) {
+        return;
+      }
+
+      const olderMessages = Array.isArray(data?.messages) ? data.messages : [];
+      setMessages((prev) => {
+        const existingIds = new Set(prev.map((message) => String(message._id)));
+        return [
+          ...olderMessages.filter((message) => !existingIds.has(String(message._id))),
+          ...prev,
+        ];
+      });
+      nextMessageCursorRef.current = data?.nextCursor || null;
+      setHasMoreMessages(Boolean(data?.hasMore && data?.nextCursor));
+    } catch (err) {
+      if (requestId === messageRequestRef.current) {
+        toast.error(err.response?.data?.message || "Unable to load older messages.");
+      }
+    } finally {
+      if (requestId === messageRequestRef.current) {
+        loadingOlderMessagesRef.current = false;
+        setLoadingOlderMessages(false);
+      }
     }
   }, [toast]);
 
@@ -690,6 +746,9 @@ export default function Support() {
                 <MessageFeed
                   messages={messages}
                   loading={loadingMsgs}
+                  hasMore={hasMoreMessages}
+                  loadingOlder={loadingOlderMessages}
+                  onLoadOlder={loadOlderMessages}
                   currentUserId={currentUserId}
                   isGroupChat={false}
                   typingUsers={[]}

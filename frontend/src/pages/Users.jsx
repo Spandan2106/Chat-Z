@@ -31,6 +31,8 @@ export default function Users() {
   const [selectedChat, setSelectedChat] = useState(null);
   const [messages, setMessages] = useState([]);
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
+  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
 
   const [sidebarSearch, setSidebarSearch] = useState("");
   const [sidebarFilter, setSidebarFilter] = useState("all");
@@ -53,6 +55,9 @@ export default function Users() {
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
 
   const selectedChatRef = useRef(null);
+  const messageRequestRef = useRef(0);
+  const nextMessageCursorRef = useRef(null);
+  const loadingOlderMessagesRef = useRef(false);
   const typingTimerRef = useRef(null);
   const isTypingRef = useRef(false);
   const fileInputRef = useRef(null);
@@ -98,24 +103,74 @@ export default function Users() {
   const fetchMessages = useCallback(
     async (chatId) => {
       if (!chatId) return;
+      const requestId = ++messageRequestRef.current;
+      loadingOlderMessagesRef.current = false;
+      nextMessageCursorRef.current = null;
+      setLoadingOlderMessages(false);
+      setHasMoreMessages(false);
       setMessagesLoading(true);
+      setMessages([]);
       try {
         const { data } = await api.get(`/messages/${chatId}`);
-        setMessages(Array.isArray(data) ? data : []);
+        if (requestId !== messageRequestRef.current) return;
+        setMessages(Array.isArray(data?.messages) ? data.messages : []);
+        nextMessageCursorRef.current = data?.nextCursor || null;
+        setHasMoreMessages(Boolean(data?.hasMore && data?.nextCursor));
         socket.emit("join-chat", chatId);
         await api.put("/messages/read", { chatId }).catch(() => null);
         setChats((prev) =>
           prev.map((c) => (String(c._id) === String(chatId) ? { ...c, unreadCount: 0 } : c))
         );
       } catch (err) {
-        toast.error(err.response?.data?.message || "Unable to load messages.");
-        setMessages([]);
+        if (requestId === messageRequestRef.current) {
+          toast.error(err.response?.data?.message || "Unable to load messages.");
+          setMessages([]);
+        }
       } finally {
-        setMessagesLoading(false);
+        if (requestId === messageRequestRef.current) setMessagesLoading(false);
       }
     },
     [toast]
   );
+
+  const loadOlderMessages = useCallback(async () => {
+    const chatId = String(selectedChatRef.current?._id || "");
+    const cursor = nextMessageCursorRef.current;
+    if (!chatId || !cursor || loadingOlderMessagesRef.current) return;
+
+    const requestId = messageRequestRef.current;
+    loadingOlderMessagesRef.current = true;
+    setLoadingOlderMessages(true);
+    try {
+      const { data } = await api.get(`/messages/${chatId}`, { params: cursor });
+      if (
+        requestId !== messageRequestRef.current ||
+        String(selectedChatRef.current?._id || "") !== chatId
+      ) {
+        return;
+      }
+
+      const olderMessages = Array.isArray(data?.messages) ? data.messages : [];
+      setMessages((prev) => {
+        const existingIds = new Set(prev.map((message) => String(message._id)));
+        return [
+          ...olderMessages.filter((message) => !existingIds.has(String(message._id))),
+          ...prev,
+        ];
+      });
+      nextMessageCursorRef.current = data?.nextCursor || null;
+      setHasMoreMessages(Boolean(data?.hasMore && data?.nextCursor));
+    } catch (err) {
+      if (requestId === messageRequestRef.current) {
+        toast.error(err.response?.data?.message || "Unable to load older messages.");
+      }
+    } finally {
+      if (requestId === messageRequestRef.current) {
+        loadingOlderMessagesRef.current = false;
+        setLoadingOlderMessages(false);
+      }
+    }
+  }, [toast]);
 
   // Initial load + handle navigation state (e.g. from Contacts page)
   useEffect(() => {
@@ -228,6 +283,11 @@ export default function Users() {
       if (!stillMember) {
         setChats((prev) => prev.filter((c) => String(c._id) !== String(updatedChat._id)));
         if (selectedChatRef.current && String(selectedChatRef.current._id) === String(updatedChat._id)) {
+          messageRequestRef.current += 1;
+          loadingOlderMessagesRef.current = false;
+          nextMessageCursorRef.current = null;
+          setLoadingOlderMessages(false);
+          setHasMoreMessages(false);
           setSelectedChat(null);
           setMessages([]);
           setInfoOpen(false);
@@ -252,6 +312,11 @@ export default function Users() {
       if (!deletedId) return;
       setChats((prev) => prev.filter((c) => String(c._id) !== String(deletedId)));
       if (selectedChatRef.current && String(selectedChatRef.current._id) === String(deletedId)) {
+        messageRequestRef.current += 1;
+        loadingOlderMessagesRef.current = false;
+        nextMessageCursorRef.current = null;
+        setLoadingOlderMessages(false);
+        setHasMoreMessages(false);
         setSelectedChat(null);
         setMessages([]);
         setInfoOpen(false);
@@ -457,7 +522,12 @@ export default function Users() {
     if (!selectedChat) return;
     try {
       await api.delete(`/messages/${selectedChat._id}`);
+      messageRequestRef.current += 1;
+      loadingOlderMessagesRef.current = false;
       setMessages([]);
+      setHasMoreMessages(false);
+      setLoadingOlderMessages(false);
+      nextMessageCursorRef.current = null;
       setClearConfirmOpen(false);
       toast.info("Conversation cleared from your view.");
     } catch (err) {
@@ -635,6 +705,9 @@ export default function Users() {
             <MessageFeed
               messages={messages}
               loading={messagesLoading}
+              hasMore={hasMoreMessages}
+              loadingOlder={loadingOlderMessages}
+              onLoadOlder={loadOlderMessages}
               currentUserId={currentUserId}
               isGroupChat={activeDisplay.isGroup}
               typingUsers={typingUsers}
@@ -765,6 +838,11 @@ export default function Users() {
           }}
           onChatRemoved={(removedId) => {
             setChats((prev) => prev.filter((c) => String(c._id) !== String(removedId)));
+            messageRequestRef.current += 1;
+            loadingOlderMessagesRef.current = false;
+            nextMessageCursorRef.current = null;
+            setLoadingOlderMessages(false);
+            setHasMoreMessages(false);
             setSelectedChat(null);
             setMessages([]);
             setInfoOpen(false);
