@@ -15,6 +15,7 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleClientId, setGoogleClientId] = useState(null);
+  const [googleProviderStatus, setGoogleProviderStatus] = useState("loading");
   const googleBtnRef = useRef(null);
 
   useEffect(() => {
@@ -25,8 +26,11 @@ export default function Login() {
         if (active && res.data?.googleEnabled && res.data?.googleClientId) {
           setGoogleClientId(res.data.googleClientId);
         }
+        if (active) setGoogleProviderStatus(res.data?.googleEnabled ? "available" : "unconfigured");
       })
-      .catch(() => null);
+      .catch(() => {
+        if (active) setGoogleProviderStatus("error");
+      });
     return () => {
       active = false;
     };
@@ -35,7 +39,7 @@ export default function Login() {
   useEffect(() => {
     if (!googleClientId || loginType !== "user" || !googleBtnRef.current) return;
     const renderGoogle = () => {
-      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
+      if (loginType !== "user" || !window.google?.accounts?.id || !googleBtnRef.current) return;
       window.google.accounts.id.initialize({
         client_id: googleClientId,
         callback: async (response) => {
@@ -61,15 +65,21 @@ export default function Login() {
 
     if (window.google?.accounts?.id) {
       renderGoogle();
-      return;
+      return () => {};
     }
 
-    const script = document.createElement("script");
-    script.src = "https://accounts.google.com/gsi/client";
-    script.async = true;
-    script.defer = true;
-    script.onload = renderGoogle;
-    document.body.appendChild(script);
+    let script = document.getElementById("google-identity-services");
+    if (!script) {
+      script = document.createElement("script");
+      script.id = "google-identity-services";
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onerror = () => setError("Google sign-in could not be loaded. Please try again later.");
+      document.body.appendChild(script);
+    }
+    script.addEventListener("load", renderGoogle, { once: true });
+    return () => script.removeEventListener("load", renderGoogle);
   }, [googleClientId, loginType, loginWithGoogle, navigate]);
 
   const handleSubmit = async (e) => {
@@ -290,6 +300,13 @@ export default function Login() {
               </div>
               <div ref={googleBtnRef} style={{ display: "flex", justifyContent: "center" }} />
             </>
+          )}
+          {loginType === "user" && !googleClientId && googleProviderStatus !== "loading" && (
+            <p style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", textAlign: "center" }} role="status">
+              {googleProviderStatus === "error"
+                ? "Google sign-in is temporarily unavailable."
+                : "Google sign-in is not configured for this server yet."}
+            </p>
           )}
 
           {loginType === "user" && (
