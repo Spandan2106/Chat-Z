@@ -21,24 +21,26 @@ export default function VirtualKeyboard({ onInsert }) {
     <div style={{ position: "relative", flexShrink: 0 }}>
       <button
         type="button"
-        className="cz-btn cz-btn-ghost cz-btn-icon"
+        className="cz-btn cz-btn-secondary"
         aria-label={open ? "Close virtual keyboard" : "Open virtual keyboard"}
         aria-expanded={open}
         title="Virtual keyboard"
         onClick={() => setOpen((visible) => !visible)}
+        style={{ minHeight: 40, padding: "0 10px", gap: 7, whiteSpace: "nowrap" }}
       >
         {open ? <X size={17} /> : <Keyboard size={17} />}
+        <span>Keyboard</span>
       </button>
       {open && (
         <div
           role="group"
           aria-label="On-screen keyboard"
           style={{
-            position: "absolute",
-            right: 0,
-            bottom: "calc(100% + 10px)",
-            zIndex: 50,
-            width: "min(440px, calc(100vw - 32px))",
+            position: "fixed",
+            right: 12,
+            bottom: "calc(76px + env(safe-area-inset-bottom))",
+            zIndex: 1000,
+            width: "min(500px, calc(100vw - 24px))",
             padding: 8,
             display: "grid",
             gap: 5,

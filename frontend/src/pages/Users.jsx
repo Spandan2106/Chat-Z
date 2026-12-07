@@ -820,6 +820,7 @@ export default function Users() {
                       ref={draftInputRef}
                       type="text"
                       className="cz-input"
+                      style={{ minWidth: 0, flex: 1 }}
                       placeholder={`Message ${activeDisplay.title}...`}
                       value={draft}
                       onChange={(e) => handleDraftChange(e.target.value)}
