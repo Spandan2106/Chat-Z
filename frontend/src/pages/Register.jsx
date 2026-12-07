@@ -39,8 +39,12 @@ export default function Register() {
 
     setLoading(true);
     try {
-      await register(username.trim(), email.trim(), password, confirmPassword, country.trim());
-      toast.success("Account created successfully.");
+      const result = await register(username.trim(), email.trim(), password, confirmPassword, country.trim());
+      toast.success(
+        result.emailVerificationSent
+          ? "Account created. A verification link has been sent to your email."
+          : "Account created. Email verification could not be sent; you can request a new link from your profile."
+      );
       navigate("/users", { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || "Unable to create account.");
