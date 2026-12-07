@@ -2,6 +2,11 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/User.model");
 const generateToken = require("../utils/generateToken");
 const {
+  isEmailDeliveryConfigured,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} = require("../utils/emailService");
+const {
   serializeUser,
   isCleanString,
   isValidEmail,
@@ -12,41 +17,28 @@ const {
   clearAuthCookie,
 } = require("../utils/authHelpers");
 
-async function dispatchEmailWebhook({ to, subject, text }) {
-  // Never log raw secrets or passwords; if an email webhook is configured, call it server-side.
-  const webhookUrl = process.env.EMAIL_WEBHOOK_URL;
-  if (webhookUrl) {
-    try {
-      await fetch(webhookUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(process.env.EMAIL_API_KEY ? { Authorization: `Bearer ${process.env.EMAIL_API_KEY}` } : {}),
-        },
-        body: JSON.stringify({ to, subject, text }),
-      });
-      return true;
-    } catch (err) {
-      console.error("Email webhook dispatch failed:", err.message);
-      return false;
+function getFrontendBaseUrl() {
+  const configuredUrl = process.env.FRONTEND_URL?.trim();
+  if (!configuredUrl) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("FRONTEND_URL must be configured in production");
     }
+    return "http://localhost:5173";
   }
-  return false;
-}
 
-async function dispatchPasswordResetEmail({ email, resetUrl }) {
-  return dispatchEmailWebhook({
-    to: email,
-    subject: "Chat_Z Password Reset Request",
-    text: `Reset your Chat_Z password using this single-use link (expires in 15 minutes): ${resetUrl}`,
-  });
+  const url = new URL(configuredUrl);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+    throw new Error("FRONTEND_URL must be a valid HTTP(S) origin");
+  }
+  return url.origin;
 }
 
 exports.getProviders = (req, res) => {
+  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || null;
   res.json({
-    googleEnabled: Boolean(process.env.GOOGLE_CLIENT_ID),
-    googleClientId: process.env.GOOGLE_CLIENT_ID || null,
-    emailDeliveryConfigured: Boolean(process.env.EMAIL_WEBHOOK_URL),
+    googleEnabled: Boolean(googleClientId),
+    googleClientId,
+    emailDeliveryConfigured: isEmailDeliveryConfigured(),
   });
 };
 
@@ -86,12 +78,24 @@ exports.register = async (req, res) => {
       emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
 
+    let emailVerificationSent = false;
+    if (isEmailDeliveryConfigured()) {
+      try {
+        const verifyUrl = `${getFrontendBaseUrl()}/verify-email?token=${encodeURIComponent(verifyToken)}`;
+        await sendVerificationEmail(user.email, verifyUrl);
+        emailVerificationSent = true;
+      } catch (emailError) {
+        console.error("Registration verification email delivery failed:", emailError.code || emailError.name);
+      }
+    }
+
     const token = generateToken(user._id, user.tokenVersion || 0);
     setAuthCookie(req, res, token);
 
     res.status(201).json({
       token,
       user: serializeUser(user),
+      emailVerificationSent,
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -160,13 +164,26 @@ exports.forgotPassword = async (req, res) => {
     if (!isValidEmail(email)) {
       return res.status(400).json({ message: "Please provide a valid email address" });
     }
+    if (!isEmailDeliveryConfigured()) {
+      return res.status(503).json({
+        message: "Password reset email is not configured on this server. Please contact support.",
+      });
+    }
+    let frontendBaseUrl;
+    try {
+      frontendBaseUrl = getFrontendBaseUrl();
+    } catch (configError) {
+      console.error("Password reset email configuration is invalid:", configError.message);
+      return res.status(503).json({
+        message: "Password reset email is not configured correctly on this server. Please contact support.",
+      });
+    }
 
     const normalizedEmail = email.trim().toLowerCase();
     const user = await User.findOne({ email: normalizedEmail });
 
     // Always respond with the same generic message to avoid account enumeration
-    const genericMessage =
-      "If an account exists for that email address, password reset instructions have been issued.";
+    const genericMessage = "If an account exists for that email address, reset instructions have been sent. Check your inbox and spam folder.";
 
     if (!user) {
       return res.json({ message: genericMessage });
@@ -177,12 +194,19 @@ exports.forgotPassword = async (req, res) => {
     user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
     await user.save();
 
-    const baseOrigin =
-      process.env.FRONTEND_URL ||
-      `${req.headers["x-forwarded-proto"] || req.protocol}://${req.headers["x-forwarded-host"] || req.headers.host}`;
-    const resetUrl = `${baseOrigin.replace(/\/$/, "")}/reset-password?token=${encodeURIComponent(rawToken)}`;
+    const resetUrl = `${frontendBaseUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
 
-    await dispatchPasswordResetEmail({ email: user.email, resetUrl });
+    try {
+      await sendPasswordResetEmail(user.email, resetUrl);
+    } catch (emailError) {
+      user.resetPasswordTokenHash = null;
+      user.resetPasswordExpires = null;
+      await user.save();
+      console.error("Password reset email delivery failed:", emailError.code || emailError.name);
+      return res.status(502).json({
+        message: "Password reset email could not be sent right now. Please try again later.",
+      });
+    }
 
     return res.json({ message: genericMessage });
   } catch (error) {
@@ -257,6 +281,20 @@ exports.verifyEmail = async (req, res) => {
 
 exports.resendVerification = async (req, res) => {
   try {
+    if (!isEmailDeliveryConfigured()) {
+      return res.status(503).json({
+        message: "Email delivery is not configured on this server. Please contact support.",
+      });
+    }
+    let frontendBaseUrl;
+    try {
+      frontendBaseUrl = getFrontendBaseUrl();
+    } catch (configError) {
+      console.error("Verification email configuration is invalid:", configError.message);
+      return res.status(503).json({
+        message: "Email delivery is not configured correctly on this server. Please contact support.",
+      });
+    }
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ message: "User not found" });
     if (user.isEmailVerified) {
@@ -268,22 +306,18 @@ exports.resendVerification = async (req, res) => {
     user.emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await user.save();
 
-    const baseOrigin =
-      process.env.FRONTEND_URL ||
-      `${req.headers["x-forwarded-proto"] || req.protocol}://${req.headers["x-forwarded-host"] || req.headers.host}`;
-    const verifyUrl = `${baseOrigin.replace(/\/$/, "")}/verify-email?token=${encodeURIComponent(rawToken)}`;
+    const verifyUrl = `${frontendBaseUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
+    try {
+      await sendVerificationEmail(user.email, verifyUrl);
+    } catch (emailError) {
+      user.emailVerificationTokenHash = null;
+      user.emailVerificationExpires = null;
+      await user.save();
+      console.error("Verification email delivery failed:", emailError.code || emailError.name);
+      return res.status(502).json({ message: "Verification email could not be sent right now. Please try again later." });
+    }
 
-    const dispatched = await dispatchEmailWebhook({
-      to: user.email,
-      subject: "Verify your Chat_Z email address",
-      text: `Confirm your Chat_Z email address using this single-use link (expires in 24 hours): ${verifyUrl}`,
-    });
-
-    return res.json({
-      message: dispatched
-        ? "A fresh verification link has been sent to your email address."
-        : "Verification token generated. Configure EMAIL_WEBHOOK_URL to enable outbound email delivery.",
-    });
+    return res.json({ message: "A fresh verification link has been sent to your email address." });
   } catch (error) {
     return res.status(500).json({ message: "Failed to issue verification email" });
   }
@@ -291,7 +325,7 @@ exports.resendVerification = async (req, res) => {
 
 exports.googleAuth = async (req, res) => {
   try {
-    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
     if (!clientId) {
       return res.status(501).json({
         message: "Google OAuth is not configured on this server. Set GOOGLE_CLIENT_ID to enable it.",
@@ -311,7 +345,20 @@ exports.googleAuth = async (req, res) => {
     }
 
     const payload = await verifyRes.json();
-    if (payload.aud !== clientId || payload.email_verified !== "true" || !payload.email) {
+    const issuedAt = Number(payload.iat) * 1000;
+    const expiresAt = Number(payload.exp) * 1000;
+    const emailVerified = payload.email_verified === true || payload.email_verified === "true";
+    if (
+      payload.aud !== clientId ||
+      !["accounts.google.com", "https://accounts.google.com"].includes(payload.iss) ||
+      !payload.sub ||
+      !Number.isFinite(issuedAt) ||
+      issuedAt > Date.now() + 60_000 ||
+      !Number.isFinite(expiresAt) ||
+      expiresAt <= Date.now() ||
+      !emailVerified ||
+      !isValidEmail(payload.email)
+    ) {
       return res.status(401).json({ message: "Google token verification failed" });
     }
 
@@ -339,6 +386,7 @@ exports.googleAuth = async (req, res) => {
       return res.status(403).json({ message: "Your account has been suspended. Please contact support." });
     }
 
+    user.isEmailVerified = true;
     user.lastSeen = new Date();
     await user.save();
 
