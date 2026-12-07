@@ -81,7 +81,7 @@ export default function AppShell({ children }) {
           title="Chat_Z"
           aria-label="Chat_Z Home"
         >
-          Z
+          <img src="/logo.jpeg" alt="" />
         </button>
 
         <nav className="cz-rail-nav">
