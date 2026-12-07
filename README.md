@@ -64,7 +64,7 @@ Chat_Z is a revolutionary real-time messaging platform designed to connect peopl
 4.  **Environment Variables:**
     Create a `.env` file in the `backend` directory with the following:
     ```env
-    PORT=3000
+    PORT=5000
     MONGO_URI=your_mongodb_connection_string
     JWT_SECRET=your_jwt_secret
     NODE_ENV=development
@@ -72,7 +72,7 @@ Chat_Z is a revolutionary real-time messaging platform designed to connect peopl
     To enable Google sign-in and real password-reset/verification email, configure the provider variables described in [backend/AUTH_SETUP.md](backend/AUTH_SETUP.md). Do not commit provider passwords or secrets.
     Create a `.env` file in the `frontend` directory with the following:
     ```env
-    VITE_API_URL=http://localhost:3000/api
+    VITE_API_URL=http://localhost:5000/api
     ```
 
 5.  **Run the Application:**
