@@ -64,7 +64,7 @@ Chat_Z is a revolutionary real-time messaging platform designed to connect peopl
 4.  **Environment Variables:**
     Create a `.env` file in the `backend` directory with the following:
     ```env
-    PORT=5001
+    PORT=3000
     MONGO_URI=your_mongodb_connection_string
     JWT_SECRET=your_jwt_secret
     NODE_ENV=development
@@ -72,7 +72,7 @@ Chat_Z is a revolutionary real-time messaging platform designed to connect peopl
     To enable Google sign-in and real password-reset/verification email, configure the provider variables described in [backend/AUTH_SETUP.md](backend/AUTH_SETUP.md). Do not commit provider passwords or secrets.
     Create a `.env` file in the `frontend` directory with the following:
     ```env
-    VITE_API_URL=http://localhost:5001
+    VITE_API_URL=http://localhost:3000/api
     ```
 
 5.  **Run the Application:**
@@ -92,7 +92,7 @@ Chat_Z is a revolutionary real-time messaging platform designed to connect peopl
 1.  Connect your repo to Vercel.
 2.  Set Root Directory to `frontend`.
 3.  Set Framework Preset to `Vite`.
-4.  Add `VITE_API_URL` environment variable pointing to your deployed backend URL.
+4.  Set `VITE_API_URL` to your deployed backend API base URL, including the `/api` suffix (for example, `https://your-backend.example.com/api`).
 
 ## 📊 Performance & Concurrency Testing
 

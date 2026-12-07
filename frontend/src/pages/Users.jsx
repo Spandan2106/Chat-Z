@@ -18,6 +18,7 @@ import { useToast } from "../context/ToastContext";
 import { Avatar, Button, ConfirmDialog, EmptyState } from "../components/ui/Primitives";
 import ConversationSidebar, { getChatDisplay } from "../components/chat/ConversationSidebar";
 import MessageFeed from "../components/chat/MessageFeed";
+import VirtualKeyboard from "../components/VirtualKeyboard";
 import ConversationInfoPanel from "../components/chat/ConversationInfoPanel";
 import { NewDirectChatModal, CreateGroupModal } from "../components/chat/NewChatModals";
 
@@ -61,6 +62,7 @@ export default function Users() {
   const typingTimerRef = useRef(null);
   const isTypingRef = useRef(false);
   const fileInputRef = useRef(null);
+  const draftInputRef = useRef(null);
 
   const currentUserId = String(user?._id || "");
 
@@ -408,6 +410,23 @@ export default function Users() {
         isTypingRef.current = false;
       }
     }, 1800);
+  };
+
+  const handleVirtualKey = (key) => {
+    const input = draftInputRef.current;
+    const start = input?.selectionStart ?? draft.length;
+    const end = input?.selectionEnd ?? start;
+    const next = key === "Backspace"
+      ? start === end
+        ? `${draft.slice(0, Math.max(0, start - 1))}${draft.slice(end)}`
+        : `${draft.slice(0, start)}${draft.slice(end)}`
+      : `${draft.slice(0, start)}${key}${draft.slice(end)}`;
+    const cursor = key === "Backspace" ? (start === end ? Math.max(0, start - 1) : start) : start + key.length;
+    handleDraftChange(next);
+    requestAnimationFrame(() => {
+      draftInputRef.current?.focus();
+      draftInputRef.current?.setSelectionRange(cursor, cursor);
+    });
   };
 
   const handleSendMessage = async (e) => {
@@ -795,7 +814,10 @@ export default function Users() {
                       <Paperclip size={17} />
                     </Button>
 
+                    <VirtualKeyboard onInsert={handleVirtualKey} />
+
                     <input
+                      ref={draftInputRef}
                       type="text"
                       className="cz-input"
                       placeholder={`Message ${activeDisplay.title}...`}

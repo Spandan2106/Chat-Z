@@ -83,30 +83,6 @@ if (fs.existsSync(frontendDistPath)) {
   });
 }
 
-// Graceful route-level fallback & Multer/Mongoose error handling
-app.use((err, req, res, next) => {
-  if (err && (err.name === "MulterError" || err.message?.includes("File type") || err.message?.includes("Unsupported file"))) {
-    return res.status(400).json({ message: err.message, error: err.message });
-  }
-  if (
-    err &&
-    (err.name === "MongooseError" ||
-      err.name === "MongoNetworkError" ||
-      err.name === "MongoServerSelectionError" ||
-      (err.message && err.message.includes("buffering timed out")))
-  ) {
-    console.warn("[AI Studio] Database offline — returning fallback response");
-    if (req.method === "GET") {
-      return res.json(req.path.endsWith("s") || req.path.endsWith("s/") ? [] : {});
-    }
-    return res.status(503).json({
-      message: "Service temporarily unavailable (database offline)",
-      error: "Service temporarily unavailable (database offline)",
-    });
-  }
-  next(err);
-});
-
 app.use(require("./middlewares/error.middleware"));
 
 module.exports = app;
