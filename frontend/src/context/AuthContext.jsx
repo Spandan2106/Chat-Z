@@ -98,12 +98,12 @@ export const AuthProvider = ({ children }) => {
     return res.data;
   };
 
-  const loginWithGoogle = async (credential) => {
+  const loginWithGoogle = useCallback(async (credential) => {
     setError(null);
     const res = await api.post("/auth/google", { credential });
     applySession(res.data.user, res.data.token);
     return res.data;
-  };
+  }, [applySession]);
 
   const register = async (username, email, password, confirmPassword, country = "") => {
     setError(null);
