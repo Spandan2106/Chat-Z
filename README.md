@@ -1,144 +1,158 @@
-[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/spandan2106/chat-z?utm_source=readme&utm_medium=badge)
-[![Architecture diagram of spandan2106/chat-z](https://gitdiagram.com/spandan2106/chat-z/diagram.png)](https://gitdiagram.com/spandan2106/chat-z?utm_source=readme&utm_medium=picture)
-# Chat_Z - Real-Time Messaging Platform
+# Chat_Z — Real-Time Messaging Platform
 
-Chat_Z is a revolutionary real-time messaging platform designed to connect people globally with simplicity, security, and reliability. Built with the MERN stack (MongoDB, Express, React, Node.js) and Socket.io, it offers a seamless communication experience across devices.
+Chat_Z is a real-time communication application built with React and Vite, Node.js and Express, MongoDB, and Socket.IO. Its backend uses Redis and the Socket.IO Redis adapter to share events between Node.js instances when the deployment runs more than one instance. Docker Compose provides a local backend and Redis setup. Authentication and verification emails can be delivered through Resend's HTTPS API, SMTP, or a configured email webhook.
 
-## 🚀 Features
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance and [CHANGE.md](CHANGE.md) for the Version 1 and Version 2 history.
 
-### 💬 Real-Time Communication
-*   **Instant Messaging:** Send and receive messages instantly with Socket.io.
-*   **Group Chats:** Create and manage group conversations with multiple participants.
-*   **Typing Indicators:** See when others are typing in real-time.
-*   **Online Status:** View who is currently online and when they were last active.
-*   **Read Receipts:** Know when your messages have been read (✓✓).
+## Technology stack
 
-### 🔐 Security & Privacy
-*   **End-to-End Encryption:** Messages are encrypted to ensure privacy.
-*   **Authentication:** Secure user authentication using JWT (JSON Web Tokens).
-*   **User Blocking:** Block unwanted contacts to maintain a safe environment.
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 19, Vite 7, React Router, Axios |
+| Backend | Node.js 22 runtime (Docker image), Express 4 |
+| Database | MongoDB with Mongoose |
+| Real-time communication | Socket.IO server and client |
+| Distributed communication | Redis 7 in Compose, `redis` Node client, Socket.IO Redis adapter |
+| Email service | Resend Email API over HTTPS, SMTP via Nodemailer, optional HTTP webhook |
+| Containerization and infrastructure | Docker, Docker Compose |
+| Performance testing | Grafana k6 |
 
-### 🎨 User Experience
-*   **Responsive Design:** Fully optimized for both desktop and mobile devices.
-*   **Profile Management:** Update your profile picture, status, and personal details.
-*   **Dark Mode:** (Coming Soon) Easy on the eyes for night-time chatting.
-*   **File Sharing:** Share images, videos, and documents seamlessly.
+## Features
 
-### 🛠️ Advanced Features
-*   **Video Calls:** Initiate peer-to-peer video calls with WebRTC.
-*   **Status Updates:** Share temporary text or image updates with your contacts.
-*   **Admin Panel:** Comprehensive dashboard for administrators to manage users and view system stats.
-*   **Support Ticket System:** Integrated ticketing system for user support and inquiries.
-*   **Global Search:** Find users and groups easily with a powerful search function.
+- Direct and group conversations, message history, replies, forwarding, editing, reactions, and read receipts.
+- Real-time messages, typing indicators, and online presence.
+- Image, file, audio, and video message attachments.
+- JWT-based authentication, email verification, password reset, account settings, blocking, and role-based support/admin tools.
+- Searchable conversation lists and users, unread counts, profile avatars, light/dark/system themes, and loading and empty states.
 
-## 🏗️ Tech Stack
+The server contains call-signaling events, but this repository does not include a complete video-call client flow; video calling is not listed as a finished feature.
 
-*   **Frontend:** React.js, Vite, Context API
-*   **Backend:** Node.js, Express.js
-*   **Database:** MongoDB
-*   **Real-Time Engine:** Socket.io
-*   **Video/Audio:** Simple-Peer (WebRTC)
-*   **Styling:** CSS3, Responsive Flexbox/Grid
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser[React and Vite client] -->|HTTP and Socket.IO| Backend[Node.js and Express backend<br/>serves built frontend]
+  Backend -->|models and queries| MongoDB[(MongoDB)]
+  Backend -->|publisher and subscriber| Redis[(Redis)]
+  Backend -->|Socket.IO Redis adapter| Adapter[Cross-instance event channel]
+  Adapter -. shared by additional instances when deployed .-> OtherBackend[Optional additional backend instance]
+  Backend -->|HTTPS email API| Resend[Resend]
+  Backend -->|optional configured providers| SMTP[SMTP or email webhook]
+  Compose[Docker Compose<br/>backend + Redis] -. runs locally .-> Backend
+  Compose -. runs locally .-> Redis
+```
+
+The Vite development server proxies API, Socket.IO, and upload requests to the backend. The root Dockerfile builds the frontend and the backend serves the resulting static files. The main Compose file runs one backend container and one Redis service; MongoDB remains external and is configured with `MONGO_URI`. The adapter makes Socket.IO broadcasts available across backend instances connected to the same Redis service. A multi-instance deployment also needs suitable instance routing and a hosting plan that supports multiple instances; this repository does not configure a load balancer.
+
+## MongoDB message-history improvements
+
+Message history uses cursor-based pagination ordered by `createdAt` and `_id`, with a default page size of 50 and a maximum of 100. The compound index `{ chatId: 1, createdAt: -1, _id: -1 }` supports this chat-scoped ordering and cursor lookup. The query applies a projection, populates only the required sender fields, and uses `.lean()` for read-only message results. Other reads also use projections and `.lean()` where appropriate. The shared Mongoose connection is configured with a pool (`maxPoolSize: 20`, `minPoolSize: 2`) and a bounded server-selection timeout.
+
+These choices reduce unnecessary fields and document hydration in read paths and give MongoDB an index aligned with message-history filters and sorting. They are implementation choices; they do not imply a guaranteed latency improvement on every dataset or deployment.
+
+## Email delivery
+
+The email service sends password-reset and email-verification messages using the existing templates. Provider priority is:
+
+1. **Resend**, whenever `RESEND_API_KEY` is present. It sends the existing recipient, subject, text, and HTML over HTTPS using Bearer-token authentication. The sender is `EMAIL_FROM`. If Resend fails or `EMAIL_FROM` is missing, the request fails; it does not silently try another provider.
+2. **SMTP**, when Resend is not configured and valid SMTP settings are present.
+3. **Email webhook**, when Resend and valid SMTP settings are absent and `EMAIL_WEBHOOK_URL` is configured.
+
+Resend provides an API-based option for environments where SMTP ports are restricted. Render Free web services block outbound SMTP traffic on ports 25, 465, and 587; HTTPS APIs use port 443. See [Render's Free plan limitations](https://render.com/docs/free). SMTP has not been removed.
+
+Set these variables in the backend environment:
+
+```env
+RESEND_API_KEY=
+EMAIL_FROM=
+```
+
+Keep the API key in the deployment's secret environment settings and never commit it. Resend's `onboarding@resend.dev` testing sender is restricted to permitted test recipients; configure and verify a sender domain in Resend for production recipient delivery. SMTP uses `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, and `SMTP_PASSWORD`. The optional webhook uses `EMAIL_WEBHOOK_URL` and can use `EMAIL_API_KEY` for Bearer authentication.
+
+Delivery errors are returned to the existing forgot-password flow without revealing provider credentials. If delivery fails after a reset token is created, the current controller clears that token and returns a generic failure response. Reset tokens remain single-use and expire after 15 minutes.
+
+## Run locally
+
+### Prerequisites
+
+- Node.js 22 and npm. Node 22 is the version used by the root Dockerfile; package manifests do not currently declare a Node engine range.
+- Docker Desktop with Docker Compose for the containerized backend/Redis setup.
+- A MongoDB instance reachable by the backend (for example, MongoDB Atlas or a local MongoDB server).
+- A Redis instance. The main Compose file supplies Redis for local development.
+
+### Native development servers
+
+1. Clone the repository and install the root npm workspace dependencies:
+
+   ```bash
+   git clone https://github.com/Spandan2106/Chat-Z.git
+   cd Chat-Z
+   npm install
+   ```
 
 
-## 📦 Installation
+2. Create `backend/.env` from `backend/.env.example`. Set `MONGO_URI` to a reachable MongoDB database, `JWT_SECRET` to a private random value, and `REDIS_URL` to your Redis URL. The example values target local MongoDB and Redis. Configure `FRONTEND_URL` as `http://localhost:5173` for local Vite development. Email variables are optional unless you are testing verification or password-reset email.
 
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/yourusername/Real-time-chat--app-2026.git
-    cd Real-time-chat--app-2026
-    ```
+   For Google sign-in and authentication-provider setup, see [backend/AUTH_SETUP.md](backend/AUTH_SETUP.md).
 
-2.  **Install Backend Dependencies:**
-    ```bash
-    cd backend
-    npm install
-    ```
+3. Start Redis if it is not already running:
 
-3.  **Install Frontend Dependencies:**
-    ```bash
-    cd ../frontend
-    npm install
-    ```
+   ```bash
+   docker compose up -d redis
+   ```
 
-4.  **Environment Variables:**
-    Create a `.env` file in the `backend` directory with the following:
-    ```env
-    PORT=5000
-    MONGO_URI=your_mongodb_connection_string
-    JWT_SECRET=your_jwt_secret
-    REDIS_URL=redis://127.0.0.1:6379
-    NODE_ENV=development
-    ```
-    To enable Google sign-in and real password-reset/verification email, configure the provider variables described in [backend/AUTH_SETUP.md](backend/AUTH_SETUP.md). Do not commit provider passwords or secrets.
-    For local Vite development, leave `VITE_API_URL` unset so API and Socket.IO traffic use the Vite proxy. Its backend target defaults to `http://localhost:5000`; set `VITE_BACKEND_URL` only when using a different local backend port.
+4. Start the backend in one terminal and the frontend in another:
 
-5.  **Run the Application:**
-    *   Start Redis in Docker: `docker compose -f compose.yaml up -d redis`
-    *   **Backend (VS Code terminal 1):** `cd backend`, then `npm run dev`
-    *   **Frontend (VS Code terminal 2):** `cd frontend`, then `npm run dev`
-    *   The backend uses MongoDB Atlas from `backend/.env`; do not replace that URI with the example local MongoDB URI.
+   ```bash
+   npm run dev --workspace=backend
+   ```
 
-### Docker Compose mode
+   ```bash
+   npm run dev --workspace=frontend
+   ```
 
-With the required MongoDB Atlas settings present in `backend/.env`, run `docker compose -f compose.yaml up --build`. The app is served on `http://localhost:5001`; Redis is also published on `127.0.0.1:6379` for local development. The backend uses the internal Compose address `redis:6379`. Port 5001 leaves port 5000 available for the VS Code backend.
+   Vite runs on `http://localhost:5173` and proxies requests to the backend at `http://localhost:5000`. Set `VITE_BACKEND_URL` if the backend uses a different local port. For a separately deployed frontend, set `VITE_API_URL` to the backend API base URL, including `/api`.
 
-## 🚀 Deployment
+### Docker Compose backend and Redis
 
-### Backend (Render)
-1.  Connect your repo to Render.
-2.  Set Root Directory to `backend`.
-3.  Set Build Command to `npm install`.
-4.  Set Start Command to `npm start`.
-5.  Add Environment Variables from your `.env` file.
+The Compose stack expects `backend/.env` to exist and provide a valid `MONGO_URI` and `JWT_SECRET`. It overrides the container `PORT` to 5000 and `REDIS_URL` to `redis://redis:6379`. MongoDB is not a service in the main Compose file, so use an Atlas URI or another address reachable from the backend container.
 
-### Frontend (Vercel)
-1.  Connect your repo to Vercel.
-2.  Set Root Directory to `frontend`.
-3.  Set Framework Preset to `Vite`.
-4.  Set `VITE_API_URL` to your deployed backend API base URL, including the `/api` suffix (for example, `https://your-backend.example.com/api`).
+```bash
+docker compose up --build -d
+docker compose ps
+docker compose logs -f backend
+```
 
-## 📊 Performance & Concurrency Testing
+The backend is available at `http://localhost:5001`, Redis at `127.0.0.1:6379`, and the health endpoint at `http://localhost:5001/api/health`. The health response reports API status, MongoDB connection state, and uptime. Stop the containers with:
 
-Tested Socket.IO connection handling using **Grafana k6**, progressively increasing the load from 10 to 5,000 virtual users (VUs).
+```bash
+docker compose down
+```
 
-### Load Test Results
+Compose stores Redis data in the `redis_data` named volume. `docker compose down -v` also deletes that volume and its data.
 
-| Virtual Users (VUs) | p95 Connection Time | Connection Failures |
-|---:|---:|---:|
-| 10 | 38 ms | 0% |
-| 50 | 86 ms | 0% |
-| 150 | 748 ms | 0% |
-| 250 | 1.89 s | 0% |
-| 300 | 2.24 s | 3.00% |
-| 500 | 2.27 s | 43.40% |
-| 1,000 | 5.33 s | 55.30% |
-| 5,000 | 13.81 s | 86.94% |
+## Performance testing
 
-### Key Observations
+The following Version 2 figures are the supplied results for a specific test environment and workload. They are empirical measurements, not guaranteed real-world simultaneous-user capacity.
 
-- **Up to 250 VUs:** No connection failures observed.
-- **At 250 VUs:** p95 connection-establishment time exceeded the 1-second target.
-- **At 300 VUs:** Connection failures first appeared, affecting 3% of attempts.
-- **At 5,000 VUs:** Connection failure rate reached 86.94%.
+| Virtual Users | p95 Latency | Failure Rate |
+| ------------: | ----------: | -----------: |
+|            10 |       40 ms |           0% |
+|            50 |       42 ms |           0% |
+|           150 |      903 ms |           0% |
+|           250 |      1.01 s |           0% |
+|           300 |      1.10 s |           0% |
+|           500 |      1.05 s |           0% |
+|         1,000 |      1.03 s |           0% |
+|         5,000 |      5.31 s |         3.2% |
+|         7,000 |     12.82 s |       16.82% |
+|        10,000 |     15.62 s |          32% |
+|        20,000 |     32.16 s |       68.92% |
 
-### Testing Methodology
+The supplied figures report 0% failures through 1,000 VUs and 3.2% at 5,000 VUs. Latency and failures increase at higher concurrency, showing remaining capacity limits. The task data also contains a conflicting alternate 20,000-VU result of 22 seconds and 84% failures; the table preserves the explicitly requested Version 2 table values above. The matching raw results are not present in this checkout. See [k6 benchmark notes](k6/BENCHMARK_COMPARISON.md) before using these numbers as a reproducible benchmark or capacity commitment.
 
-- Simulated concurrent virtual users using Grafana k6.
-- Measured Socket.IO connection-establishment time and connection failures.
-- Increased load progressively to identify latency and reliability degradation.
-- Maintained connections for approximately 20 seconds per test iteration.
+The repository includes separate k6 smoke and load scripts. See [CONTRIBUTING.md](CONTRIBUTING.md#performance-testing) for safe local test setup. Do not run message load against a production database.
 
-**Note:** Results reflect the tested local environment and workload. This test evaluates connection establishment and concurrency, not message throughput or end-to-end message-delivery latency.
+## Contributing
 
-## 🤝 Contributing
-
-Contributions are welcome! Please read our CONTRIBUTING.md for details on our code of conduct, and the process for submitting pull requests.
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
----
-
-Created by **Spandan Das** | © 2026 Chat_Z
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, testing, and pull-request guidance.

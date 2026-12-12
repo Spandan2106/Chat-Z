@@ -22,10 +22,37 @@ function getSmtpConfig() {
 }
 
 function isEmailDeliveryConfigured() {
+  if (process.env.RESEND_API_KEY?.trim()) {
+    return true;
+  }
+
   return Boolean(getSmtpConfig() || process.env.EMAIL_WEBHOOK_URL?.trim());
 }
 
 async function sendAuthEmail({ to, subject, text, html }) {
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+
+  if (resendApiKey) {
+    const from = process.env.EMAIL_FROM?.trim();
+    if (!from) {
+      throw new Error("EMAIL_FROM is required when RESEND_API_KEY is configured");
+    }
+
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from, to, subject, html, text }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Resend API returned HTTP ${response.status}`);
+    }
+    return;
+  }
+
   const smtp = getSmtpConfig();
 
   if (smtp) {
