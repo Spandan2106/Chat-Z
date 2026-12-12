@@ -1,0 +1,199 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {}
+    },
+    "metrics": {
+        "vus_max": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "socket_room_join_success": {
+            "passes": 0,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 0
+        },
+        "socketio_namespace_connect_latency_observations": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=1": true
+            }
+        },
+        "socket_message_send_success": {
+            "passes": 0,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 0
+        },
+        "data_received": {
+            "count": 0,
+            "rate": 0
+        },
+        "socketio_namespace_connect_latency": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "thresholds": {
+                "p(95)<1000": false
+            }
+        },
+        "socket_message_delivery_success": {
+            "passes": 0,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 0
+        },
+        "iteration_duration": {
+            "p(99)": 4.474056000000013,
+            "avg": 2.3336448573897988,
+            "min": 1.0342,
+            "med": 2.1744,
+            "max": 35.1605,
+            "p(90)": 3.1842600000000005,
+            "p(95)": 3.4528600000000003
+        },
+        "socket_errors": {
+            "count": 1157,
+            "rate": 319.5729952367051,
+            "thresholds": {
+                "count==0": true
+            }
+        },
+        "socket_room_join_observations": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=1": true
+            }
+        },
+        "ws_sessions": {
+            "count": 1157,
+            "rate": 319.5729952367051
+        },
+        "ws_connecting": {
+            "med": 1.7104,
+            "max": 34.4725,
+            "p(90)": 2.5606400000000002,
+            "p(95)": 2.8521,
+            "p(99)": 3.586204000000001,
+            "avg": 1.897490319792565,
+            "min": 0.7183
+        },
+        "engine_io_connection_success": {
+            "passes": 0,
+            "fails": 1157,
+            "thresholds": {
+                "rate==1": true
+            },
+            "value": 0
+        },
+        "socket_setup_success": {
+            "passes": 0,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 0
+        },
+        "ws_session_duration": {
+            "avg": 1.9191452895419154,
+            "min": 0.7183,
+            "med": 1.7398,
+            "max": 34.4725,
+            "p(90)": 2.5898200000000005,
+            "p(95)": 2.8637600000000005,
+            "p(99)": 3.716244000000015
+        },
+        "engine_io_connection_latency_observations": {
+            "rate": 0,
+            "count": 0,
+            "thresholds": {
+                "count>=1": true
+            }
+        },
+        "data_sent": {
+            "count": 253821,
+            "rate": 70107.46518926165
+        },
+        "k6_script_exceptions": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        },
+        "socket_message_delivery_latency": {
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "thresholds": {
+                "p(95)<1000": false
+            }
+        },
+        "socketio_namespace_connection_observations": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=1": true
+            }
+        },
+        "socketio_namespace_success": {
+            "passes": 0,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 0
+        },
+        "socket_unexpected_disconnects": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        },
+        "vus": {
+            "value": 1,
+            "min": 0,
+            "max": 1
+        },
+        "socket_setup_observations": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count>=1": true
+            }
+        },
+        "iterations": {
+            "count": 1157,
+            "rate": 319.5729952367051
+        },
+        "engine_io_connection_observations": {
+            "count": 1157,
+            "rate": 319.5729952367051,
+            "thresholds": {
+                "count>=1": false
+            }
+        }
+    }
+}

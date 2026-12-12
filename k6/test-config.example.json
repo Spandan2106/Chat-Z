@@ -1,0 +1,8 @@
+﻿{
+  "baseUrl": "http://localhost:5002",
+  "token": "REPLACE_WITH_A_DEDICATED_LOCAL_TEST_ACCOUNT_JWT",
+  "tokens": [],
+  "chatId": "REPLACE_WITH_AN_AUTHORIZED_TEST_CHAT_OBJECT_ID",
+  "testMode": false,
+  "enableMessages": false
+}

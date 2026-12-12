@@ -31,3 +31,4 @@ Thumbs.db
 # Temporary files
 *.local
 *.tmp
+k6/test-config.json

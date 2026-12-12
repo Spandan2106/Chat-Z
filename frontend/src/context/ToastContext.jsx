@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from "react";
+import { createContext, useContext, useState, useCallback, useMemo } from "react";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -20,11 +20,14 @@ export function ToastProvider({ children }) {
     [removeToast]
   );
 
-  const toast = {
-    success: (msg) => pushToast(msg, "success"),
-    error: (msg) => pushToast(msg, "error"),
-    info: (msg) => pushToast(msg, "info"),
-  };
+  const toast = useMemo(
+    () => ({
+      success: (msg) => pushToast(msg, "success"),
+      error: (msg) => pushToast(msg, "error"),
+      info: (msg) => pushToast(msg, "info"),
+    }),
+    [pushToast]
+  );
 
   return (
     <ToastContext.Provider value={toast}>

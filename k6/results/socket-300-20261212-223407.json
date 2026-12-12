@@ -1,0 +1,241 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {}
+    },
+    "metrics": {
+        "socket_room_join_success": {
+            "passes": 1009,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 1
+        },
+        "ws_sessions": {
+            "count": 1009,
+            "rate": 11.273449554382438
+        },
+        "ws_msgs_sent": {
+            "count": 6054,
+            "rate": 67.64069732629463
+        },
+        "socket_message_delivery_latency": {
+            "p(99)": 1097.6399999999994,
+            "avg": 603.9365708622398,
+            "min": 9,
+            "med": 719,
+            "max": 1282,
+            "p(90)": 919.4000000000001,
+            "p(95)": 977.5999999999999,
+            "thresholds": {
+                "p(95)<1000": false
+            }
+        },
+        "engine_io_connection_observations": {
+            "count": 1009,
+            "rate": 11.273449554382438,
+            "thresholds": {
+                "count>=1": false
+            }
+        },
+        "socket_setup_observations": {
+            "count": 1009,
+            "rate": 11.273449554382438,
+            "thresholds": {
+                "count>=1": false
+            }
+        },
+        "vus_max": {
+            "value": 300,
+            "min": 300,
+            "max": 300
+        },
+        "test_messages_received": {
+            "count": 1009,
+            "rate": 11.273449554382438
+        },
+        "vus": {
+            "value": 17,
+            "min": 17,
+            "max": 300
+        },
+        "socketio_namespace_connection_observations": {
+            "count": 1009,
+            "rate": 11.273449554382438,
+            "thresholds": {
+                "count>=1": false
+            }
+        },
+        "iteration_duration": {
+            "min": 15002.6442,
+            "med": 23661.915500000003,
+            "max": 27929.4381,
+            "p(90)": 26715.129200000003,
+            "p(95)": 27280.0657,
+            "p(99)": 27783.258115,
+            "avg": 21682.104578103845
+        },
+        "engine_io_connection_latency_observations": {
+            "count": 1009,
+            "rate": 11.273449554382438,
+            "thresholds": {
+                "count>=1": false
+            }
+        },
+        "socket_room_join_observations": {
+            "count": 1009,
+            "rate": 11.273449554382438,
+            "thresholds": {
+                "count>=1": false
+            }
+        },
+        "socket_message_delivery_success": {
+            "passes": 1009,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 1
+        },
+        "typing_events_sent": {
+            "count": 1009,
+            "rate": 11.273449554382438
+        },
+        "ws_connecting": {
+            "avg": 7130.870381169479,
+            "min": 0.8824,
+            "med": 10100.2728,
+            "max": 12927.5489,
+            "p(90)": 11654.73258,
+            "p(95)": 12189.33808,
+            "p(99)": 12767.675196
+        },
+        "socketio_namespace_connect_latency": {
+            "p(99)": 13035.199999999997,
+            "avg": 7312.8662041625375,
+            "min": 4,
+            "med": 10337,
+            "max": 13281,
+            "p(90)": 11883.4,
+            "p(95)": 12430.799999999997,
+            "thresholds": {
+                "p(95)<1000": true
+            }
+        },
+        "socketio_namespace_connect_latency_observations": {
+            "rate": 11.273449554382438,
+            "count": 1009,
+            "thresholds": {
+                "count>=1": false
+            }
+        },
+        "engine_io_connection_latency": {
+            "min": 2,
+            "med": 10100,
+            "max": 12930,
+            "p(90)": 11654.8,
+            "p(95)": 12189.8,
+            "p(99)": 12767.6,
+            "avg": 7131.493557978196
+        },
+        "engine_io_connection_success": {
+            "passes": 1009,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 1
+        },
+        "ws_session_duration": {
+            "p(95)": 27279.45205,
+            "p(99)": 27782.990364999998,
+            "avg": 21681.81739130926,
+            "min": 15002.4807,
+            "med": 23661.915500000003,
+            "max": 27929.4381,
+            "p(90)": 26715.129200000003
+        },
+        "data_sent": {
+            "rate": 8190.971136038517,
+            "count": 733111
+        },
+        "socket_setup_success": {
+            "passes": 1009,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 1
+        },
+        "typing_events_received": {
+            "count": 161722,
+            "rate": 1806.9026846717907
+        },
+        "k6_script_exceptions": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        },
+        "active_socket_connections": {
+            "value": -1,
+            "min": -1,
+            "max": 1
+        },
+        "socket_unexpected_disconnects": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        },
+        "data_received": {
+            "count": 691420486,
+            "rate": 7725167.462623973
+        },
+        "socket_message_send_success": {
+            "passes": 1009,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 1
+        },
+        "stop_typing_events_received": {
+            "rate": 1815.0365511490854,
+            "count": 162450
+        },
+        "socketio_namespace_success": {
+            "passes": 1009,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 1
+        },
+        "stop_typing_events_sent": {
+            "rate": 11.273449554382438,
+            "count": 1009
+        },
+        "iterations": {
+            "count": 886,
+            "rate": 9.899183652312033
+        },
+        "ws_msgs_received": {
+            "count": 820454,
+            "rate": 9166.845174124172
+        },
+        "socket_errors": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        }
+    }
+}

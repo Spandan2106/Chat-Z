@@ -8,14 +8,26 @@ const http = require("http");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const { Server } = require("socket.io");
+const { createAdapter } = require("@socket.io/redis-adapter");
 
 const app = require("./app");
 const connectDB = require("./config/db");
+const { connectRedis, disconnectRedis } = require("./config/redis");
+const createPresenceService = require("./services/presence.service");
 const User = require("./models/User.model");
 const Chat = require("./models/Chat.model");
 const getJwtSecret = require("./utils/jwtSecret");
 const { COOKIE_NAME, parseCookies, getUserRole } = require("./utils/authHelpers");
 const { isBlockedBetween } = require("./utils/blocking");
+
+const messageSocketHandler = require("./sockets/message.socket");
+const typingSocketHandler = require("./sockets/typing.socket");
+const chatSocketHandler = require("./sockets/chat.socket");
+
+const envPort = Number(process.env.PORT);
+const isHostedSandbox = Boolean(process.env.K_SERVICE || envPort === 8080);
+const PORT = !isHostedSandbox && envPort > 0 ? envPort : 3000;
+const HOST = "0.0.0.0";
 
 const server = http.createServer(app);
 
@@ -46,12 +58,8 @@ const io = new Server(server, {
   reconnectionAttempts: 10,
 });
 
-// Shared presence map: userId -> Set<socketId>
-const onlineUsers = new Map();
-app.set("onlineUsers", onlineUsers);
 app.set("io", io);
 
-// Verify JWT from socket auth payload or HttpOnly cookie
 io.use(async (socket, next) => {
   try {
     let token = socket.handshake.auth?.token;
@@ -75,7 +83,11 @@ io.use(async (socket, next) => {
     if (!user || user.isSuspended) {
       return next(new Error("User not authorized"));
     }
-    if (typeof decoded.tv === "number" && typeof user.tokenVersion === "number" && decoded.tv !== user.tokenVersion) {
+    if (
+      typeof decoded.tv === "number" &&
+      typeof user.tokenVersion === "number" &&
+      decoded.tv !== user.tokenVersion
+    ) {
       return next(new Error("Session expired"));
     }
 
@@ -93,37 +105,44 @@ io.use(async (socket, next) => {
   }
 });
 
-const messageSocketHandler = require("./sockets/message.socket");
-const typingSocketHandler = require("./sockets/typing.socket");
-const chatSocketHandler = require("./sockets/chat.socket");
-
 io.on("connection", async (socket) => {
   const userId = socket.user._id;
+  const presence = app.get("presence");
 
-  // Join personal room and support staff room if applicable
+  if (!presence) {
+    socket.disconnect(true);
+    return;
+  }
+
+  messageSocketHandler(io, socket);
+  typingSocketHandler(io, socket);
+  chatSocketHandler(io, socket, presence);
+
+  try {
+    const becameOnline = await presence.addSocket(userId, socket.id);
+    // Send the full snapshot only to this socket. Existing clients receive a
+    // small delta, avoiding a growing full-list broadcast on every connection.
+    socket.emit("online-users", await presence.getOnlineUsers());
+    if (becameOnline) {
+      io.emit("user-online", { userId });
+    }
+  } catch (err) {
+    console.error("Presence registration failed:", err.message);
+    socket.disconnect(true);
+    return;
+  }
+
   socket.join(userId);
   if (socket.user.role === "support" || socket.user.role === "admin") {
     socket.join("support-agents");
   }
 
-  // Track multi-tab presence safely
-  if (!onlineUsers.has(userId)) {
-    onlineUsers.set(userId, new Set());
-  }
-  onlineUsers.get(userId).add(socket.id);
-  io.emit("online-users", Array.from(onlineUsers.keys()));
-
-  // Automatically join all existing chat rooms for instant real-time updates
   try {
     const userChats = await Chat.find({ users: userId }).select("_id").lean();
     userChats.forEach((c) => socket.join(String(c._id)));
   } catch (err) {
     console.warn("Failed to auto-join chat rooms:", err.message);
   }
-
-  messageSocketHandler(io, socket);
-  typingSocketHandler(io, socket);
-  chatSocketHandler(io, socket, onlineUsers);
 
   socket.on("callUser", async (data) => {
     if (!data?.userToCall) return;
@@ -146,40 +165,68 @@ io.on("connection", async (socket) => {
   });
 
   socket.on("disconnect", async () => {
-    const sockets = onlineUsers.get(userId);
-    if (sockets) {
-      sockets.delete(socket.id);
-      if (sockets.size === 0) {
-        onlineUsers.delete(userId);
+    try {
+      const result = await presence.removeSocket(userId, socket.id);
+      if (result.isOffline) {
         io.emit("user-offline", { userId, lastSeen: new Date() });
-        io.emit("online-users", Array.from(onlineUsers.keys()));
         try {
           await User.findByIdAndUpdate(userId, { lastSeen: new Date() });
         } catch {
           // non-fatal
         }
       }
+    } catch (err) {
+      console.error("Presence cleanup failed:", err.message);
     }
   });
 });
 
-// Respect custom local PORT (e.g. PORT=5000 in .env), while keeping port 3000 in AI Studio preview where PORT=8080 is injected.
-const envPort = Number(process.env.PORT);
-const isHostedSandbox = Boolean(process.env.K_SERVICE || envPort === 8080);
-const PORT = !isHostedSandbox && envPort > 0 ? envPort : 3000;
-const HOST = "0.0.0.0";
+async function startServer() {
+  await connectDB();
+  const { pubClient, subClient } = await connectRedis();
+  io.adapter(createAdapter(pubClient, subClient));
 
-if (require.main === module) {
-  connectDB()
-    .then(() => {
-      server.listen(PORT, HOST, () => {
-        console.log(`Server running on http://${HOST}:${PORT}`);
-      });
-    })
-    .catch((error) => {
-      console.error("Server startup failed:", error.message);
-      process.exitCode = 1;
+  const presence = createPresenceService(pubClient);
+  app.set("presence", presence);
+
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(PORT, HOST, () => {
+      server.removeListener("error", reject);
+      resolve();
     });
+  });
+
+  console.log(`Server running on http://${HOST}:${PORT}`);
+  console.log("Socket.IO Redis Adapter enabled");
 }
 
-module.exports = { server, io, app };
+async function shutdown(signal) {
+  console.log(`${signal} received. Shutting down...`);
+  try {
+    await new Promise((resolve) => {
+      io.close(resolve);
+    });
+    await disconnectRedis();
+    await mongoose.disconnect();
+    console.log("Graceful shutdown completed.");
+    process.exit(0);
+  } catch (err) {
+    console.error("Shutdown error:", err.message);
+    process.exit(1);
+  }
+}
+
+if (require.main === module) {
+  startServer().catch(async (error) => {
+    console.error("Server startup failed:", error.message);
+    await disconnectRedis().catch(() => {});
+    await mongoose.disconnect().catch(() => {});
+    process.exitCode = 1;
+  });
+
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+}
+
+module.exports = { server, io, app, startServer };

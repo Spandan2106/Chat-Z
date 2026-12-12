@@ -1,135 +1,50 @@
-import ws from "k6/ws";
-import { check } from "k6";
-import { Counter, Trend, Gauge } from "k6/metrics";
+﻿import { runSocketSession } from "./socket-session.js";
 
-const socketConnections = new Counter("socket_connections");
-const socketFailures = new Counter("socket_failures");
-const connectionTime = new Trend("socket_connection_time");
-const activeConnections = new Gauge("active_connections");
+const target = Number(__ENV.VUS || 1000);
+const rampUp = __ENV.RAMP_UP || "1m";
+const steady = __ENV.STEADY || "2m";
+const rampDown = __ENV.RAMP_DOWN || "1m";
+const sessionSeconds = Number(__ENV.SESSION_SECONDS || 15);
 
+if (!Number.isInteger(target) || target < 1) {
+  throw new Error("VUS must be a positive integer.");
+}
 export const options = {
-    scenarios: {
-        concurrent_users: {
-            executor: "per-vu-iterations",
-            vus: 1000,
-            iterations: 1,
-            maxDuration: "30s",
-        },
+  summaryTrendStats: ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
+  scenarios: {
+    concurrent_users: {
+      executor: "ramping-vus",
+      startVUs: 0,
+      stages: [
+        { duration: rampUp, target },
+        { duration: steady, target },
+        { duration: rampDown, target: 0 },
+      ],
+      gracefulRampDown: `${sessionSeconds + 2}s`,
+      gracefulStop: `${sessionSeconds + 2}s`,
     },
-
-    thresholds: {
-        socket_failures: ["count<1"],
-        socket_connection_time: ["p(95)<1000"],
-    },
+  },
+  thresholds: {
+    engine_io_connection_observations: ["count>=1"],
+    engine_io_connection_success: ["rate==1"],
+    engine_io_connection_latency_observations: ["count>=1"],
+    socketio_namespace_connection_observations: ["count>=1"],
+    socketio_namespace_success: ["rate==1"],
+    socketio_namespace_connect_latency_observations: ["count>=1"],
+    socket_setup_observations: ["count>=1"],
+    socket_setup_success: ["rate==1"],
+    socket_room_join_observations: ["count>=1"],
+    socket_room_join_success: ["rate==1"],
+    socket_message_send_success: ["rate==1"],
+    socket_message_delivery_success: ["rate==1"],
+    socket_unexpected_disconnects: ["count==0"],
+    socket_errors: ["count==0"],
+    k6_script_exceptions: ["count==0"],
+    socketio_namespace_connect_latency: ["p(95)<1000"],
+    socket_message_delivery_latency: ["p(95)<1000"],
+  },
 };
 
-const BASE_URL =
-    "ws://localhost:5001/socket.io/?EIO=4&transport=websocket";
-
-const CHAT_ID = "k6-test-room";
-
 export default function () {
-    const userId =
-        "507f1f77bcf86cd79943" +
-        String(__VU).padStart(4, "0");
-
-    const username = `k6-user-${__VU}`;
-
-    const user = {
-        _id: userId,
-        username: username,
-    };
-
-    const start = Date.now();
-
-    const response = ws.connect(
-        BASE_URL,
-        {},
-        function (socket) {
-
-            socket.on("open", function () {
-                console.log(
-                    `VU ${__VU}: WebSocket connection opened`
-                );
-
-                // Socket.IO open packet
-                socket.send("40");
-            });
-
-            socket.on("message", function (message) {
-
-                // Socket.IO connection established
-                if (message.startsWith("40")) {
-
-                    const connectTime = Date.now() - start;
-
-                    connectionTime.add(connectTime);
-                    socketConnections.add(1);
-                    activeConnections.add(1);
-
-                    console.log(
-                        `VU ${__VU}: Connected in ${connectTime} ms`
-                    );
-
-                    // Setup user
-                    socket.send(
-                        "42[\"setup\"," +
-                        JSON.stringify(user) +
-                        "]"
-                    );
-
-                    // Join test chat room
-                    socket.send(
-                        "42[\"join-chat\",\"" +
-                        CHAT_ID +
-                        "\"]"
-                    );
-
-                    console.log(
-                        `VU ${__VU}: Joined room ${CHAT_ID}`
-                    );
-
-                    // Keep this connection alive
-                    // for 20 seconds.
-                    socket.setTimeout(function () {
-
-                        console.log(
-                            `VU ${__VU}: Closing connection`
-                        );
-
-                        socket.close();
-
-                    }, 20000);
-                }
-            });
-
-            socket.on("error", function (error) {
-
-                console.log(
-                    `VU ${__VU}: Socket error`,
-                    error
-                );
-
-                socketFailures.add(1);
-            });
-
-            socket.on("close", function () {
-
-                activeConnections.add(-1);
-
-                console.log(
-                    `VU ${__VU}: Socket connection closed`
-                );
-            });
-        }
-    );
-
-    check(response, {
-        "Socket.IO connection established":
-            (r) => r && r.status === 101,
-    });
-
-    if (!response || response.status !== 101) {
-        socketFailures.add(1);
-    }
+  runSocketSession({ sessionMs: sessionSeconds * 1000, sendMessages: true });
 }

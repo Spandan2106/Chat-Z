@@ -201,6 +201,17 @@ export default function Users() {
     const handleOnlineUsers = (ids) => {
       if (Array.isArray(ids)) setOnlineUserIds(ids.map(String));
     };
+    const handleUserOnline = ({ userId }) => {
+      if (!userId) return;
+      setOnlineUserIds((prev) => {
+        const id = String(userId);
+        return prev.includes(id) ? prev : [...prev, id];
+      });
+    };
+    const handleUserOffline = ({ userId }) => {
+      if (!userId) return;
+      setOnlineUserIds((prev) => prev.filter((id) => id !== String(userId)));
+    };
 
     const handleMessageReceived = (incoming) => {
       if (!incoming || !incoming._id) return;
@@ -360,6 +371,8 @@ export default function Users() {
     syncOnlinePresence();
 
     socket.on("online-users", handleOnlineUsers);
+    socket.on("user-online", handleUserOnline);
+    socket.on("user-offline", handleUserOffline);
     socket.on("message received", handleMessageReceived);
     socket.on("message-updated", handleMessageUpdated);
     socket.on("message-deleted", handleMessageDeleted);
@@ -373,6 +386,8 @@ export default function Users() {
 
     return () => {
       socket.off("online-users", handleOnlineUsers);
+      socket.off("user-online", handleUserOnline);
+      socket.off("user-offline", handleUserOffline);
       socket.off("message received", handleMessageReceived);
       socket.off("message-updated", handleMessageUpdated);
       socket.off("message-deleted", handleMessageDeleted);

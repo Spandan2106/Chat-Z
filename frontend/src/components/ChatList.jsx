@@ -23,7 +23,7 @@ export default function ChatList() {
     }
   }, [user, updateChatsList]);
 
-  const isOnline = userId => onlineUsers.some(u => u._id === userId);
+  const isOnline = userId => onlineUsers.some(u => String(u?._id || u) === String(userId));
 
   const handleChatClick = (chat) => {
     console.log("Clicking chat:", chat);

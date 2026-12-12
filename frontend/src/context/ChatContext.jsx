@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { socket } from "../socket/socket";
 import { ChatContext } from "./ChatContextFile";
 import api from "../api/axios";
@@ -17,7 +17,6 @@ export const ChatProvider = ({ children }) => {
   const [typingUsers, setTypingUsers] = useState({});
   const [onlineStatus, setOnlineStatus] = useState({});
   const [currentChat, setCurrentChat] = useState(null);
-  const autoRefreshRef = useRef(null);
 
   useEffect(() => {
     sessionStorage.setItem("chatMessages", JSON.stringify(messages));
@@ -46,35 +45,19 @@ export const ChatProvider = ({ children }) => {
     console.log("Setting current chat:", chat?._id);
     setCurrentChat(chat);
     
-    // Clear auto-refresh timer for previous chat
-    if (autoRefreshRef.current) {
-      clearInterval(autoRefreshRef.current);
-    }
-
     if (chat && chat._id) {
-      // Fetch messages immediately
+      // Fetch once; live updates arrive through Socket.IO.
       fetchMessages(chat._id);
-
-      // Set up auto-refresh every 3 seconds to ensure real-time updates
-      autoRefreshRef.current = setInterval(() => {
-        fetchMessages(chat._id);
-      }, 3000);
     }
-
-    return () => {
-      if (autoRefreshRef.current) {
-        clearInterval(autoRefreshRef.current);
-      }
-    };
   }, [fetchMessages]);
 
   useEffect(() => {
     // User online/offline events
     socket.on("online-users", users => {
-      console.log("Online users updated:", users);
-      setOnlineUsers(users);
+      const ids = Array.isArray(users) ? users.map(String) : [];
+      setOnlineUsers(ids);
       const statusMap = {};
-      users.forEach(u => { statusMap[u._id] = true; });
+      ids.forEach(id => { statusMap[id] = true; });
       setOnlineStatus(statusMap);
     });
 
@@ -132,11 +115,13 @@ export const ChatProvider = ({ children }) => {
     // User online/offline status
     socket.on("user-online", ({ userId }) => {
       console.log("User online:", userId);
+      setOnlineUsers(prev => prev.includes(String(userId)) ? prev : [...prev, String(userId)]);
       setOnlineStatus(prev => ({ ...prev, [userId]: true }));
     });
 
     socket.on("user-offline", ({ userId }) => {
       console.log("User offline:", userId);
+      setOnlineUsers(prev => prev.filter(id => id !== String(userId)));
       setOnlineStatus(prev => ({ ...prev, [userId]: false }));
     });
 

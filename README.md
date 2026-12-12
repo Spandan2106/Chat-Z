@@ -67,17 +67,21 @@ Chat_Z is a revolutionary real-time messaging platform designed to connect peopl
     PORT=5000
     MONGO_URI=your_mongodb_connection_string
     JWT_SECRET=your_jwt_secret
+    REDIS_URL=redis://127.0.0.1:6379
     NODE_ENV=development
     ```
     To enable Google sign-in and real password-reset/verification email, configure the provider variables described in [backend/AUTH_SETUP.md](backend/AUTH_SETUP.md). Do not commit provider passwords or secrets.
-    Create a `.env` file in the `frontend` directory with the following:
-    ```env
-    VITE_API_URL=http://localhost:5000/api
-    ```
+    For local Vite development, leave `VITE_API_URL` unset so API and Socket.IO traffic use the Vite proxy. Its backend target defaults to `http://localhost:5000`; set `VITE_BACKEND_URL` only when using a different local backend port.
 
 5.  **Run the Application:**
-    *   **Backend:** `cd backend && npm start`
-    *   **Frontend:** `cd frontend && npm run dev`
+    *   Start Redis in Docker: `docker compose -f compose.yaml up -d redis`
+    *   **Backend (VS Code terminal 1):** `cd backend`, then `npm run dev`
+    *   **Frontend (VS Code terminal 2):** `cd frontend`, then `npm run dev`
+    *   The backend uses MongoDB Atlas from `backend/.env`; do not replace that URI with the example local MongoDB URI.
+
+### Docker Compose mode
+
+With the required MongoDB Atlas settings present in `backend/.env`, run `docker compose -f compose.yaml up --build`. The app is served on `http://localhost:5001`; Redis is also published on `127.0.0.1:6379` for local development. The backend uses the internal Compose address `redis:6379`. Port 5001 leaves port 5000 available for the VS Code backend.
 
 ## 🚀 Deployment
 
